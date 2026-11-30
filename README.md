@@ -9,11 +9,6 @@ dia não bagunça os outros**. A folga não é um contador que precisa ser recal
 derivada da *data* do último serviço de cada um. Apagar, trocar ou remanejar um serviço faz
 a contagem voltar sozinha para a data anterior.
 
-![Escala publicada, como a tropa vê](docs/tela-da-tropa.png)
-
-*As telas deste documento usam **dados de demonstração**: os nomes são fictícios, os mesmos
-que o teste automatizado cria.*
-
 ---
 
 ## O que ele faz
