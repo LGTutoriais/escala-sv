@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Fundo temático de guerra eletrônica e cibernética">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1f18"/>
+      <stop offset="45%" stop-color="#11291f"/>
+      <stop offset="100%" stop-color="#071a1c"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="78%" cy="30%" r="62%">
+      <stop offset="0%" stop-color="#2ee6a8" stop-opacity=".20"/>
+      <stop offset="55%" stop-color="#1b7f63" stop-opacity=".07"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="brilho2" cx="12%" cy="86%" r="55%">
+      <stop offset="0%" stop-color="#36a2d8" stop-opacity=".16"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+
+    <pattern id="hex" width="56" height="97" patternUnits="userSpaceOnUse" patternTransform="scale(.9)">
+      <path d="M28 0 L56 16 L56 48 L28 64 L0 48 L0 16 Z M28 64 L56 80 L56 97 M28 64 L0 80 L0 97"
+            fill="none" stroke="#4fe0b0" stroke-opacity=".10" stroke-width="1"/>
+    </pattern>
+
+    <pattern id="grade" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0 L0 0 L0 40" fill="none" stroke="#5ff0c4" stroke-opacity=".05" stroke-width="1"/>
+    </pattern>
+
+    <linearGradient id="varredura" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3dffbe" stop-opacity=".40"/>
+      <stop offset="100%" stop-color="#3dffbe" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="fio" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2ee6a8" stop-opacity="0"/>
+      <stop offset="40%" stop-color="#2ee6a8" stop-opacity=".55"/>
+      <stop offset="100%" stop-color="#58c8f0" stop-opacity=".15"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#ceu)"/>
+  <rect width="1600" height="900" fill="url(#grade)"/>
+  <rect width="1600" height="900" fill="url(#hex)"/>
+  <rect width="1600" height="900" fill="url(#brilho)"/>
+  <rect width="1600" height="900" fill="url(#brilho2)"/>
+
+  <!-- Radar: anéis concêntricos e varredura -->
+  <g transform="translate(1235 300)">
+    <circle r="92" fill="none" stroke="#3dffbe" stroke-opacity=".22" stroke-width="1"/>
+    <circle r="158" fill="none" stroke="#3dffbe" stroke-opacity=".16" stroke-width="1"/>
+    <circle r="228" fill="none" stroke="#3dffbe" stroke-opacity=".11" stroke-width="1"/>
+    <circle r="300" fill="none" stroke="#3dffbe" stroke-opacity=".07" stroke-width="1"/>
+    <path d="M0 0 L300 0 A300 300 0 0 0 212 -212 Z" fill="url(#varredura)"/>
+    <line x1="-300" y1="0" x2="300" y2="0" stroke="#3dffbe" stroke-opacity=".10"/>
+    <line x1="0" y1="-300" x2="0" y2="300" stroke="#3dffbe" stroke-opacity=".10"/>
+    <circle cx="148" cy="-96" r="4" fill="#6effd0" fill-opacity=".85"/>
+    <circle cx="148" cy="-96" r="12" fill="none" stroke="#6effd0" stroke-opacity=".35"/>
+    <circle cx="-88" cy="132" r="3" fill="#7fe0ff" fill-opacity=".7"/>
+    <circle cx="206" cy="78" r="3" fill="#6effd0" fill-opacity=".55"/>
+  </g>
+
+  <!-- Ondas de emissão (guerra eletrônica) -->
+  <g fill="none" stroke="#5ff0c4" stroke-linecap="round">
+    <path d="M120 250 q40 -58 80 0 t80 0" stroke-opacity=".30" stroke-width="2"/>
+    <path d="M96 250 q64 -92 128 0 t128 0" stroke-opacity=".18" stroke-width="2"/>
+    <path d="M72 250 q88 -126 176 0 t176 0" stroke-opacity=".10" stroke-width="2"/>
+  </g>
+  <g transform="translate(200 250)">
+    <path d="M0 0 L-14 44 L14 44 Z" fill="#3dffbe" fill-opacity=".30"/>
+    <rect x="-3" y="-30" width="6" height="32" rx="3" fill="#3dffbe" fill-opacity=".40"/>
+  </g>
+
+  <!-- Espectro / forma de onda -->
+  <path d="M0 690 L70 690 L92 640 L114 740 L136 672 L158 706 L180 690 L250 690 L272 618 L294 762 L316 660 L338 712 L360 690 L470 690 L492 650 L514 730 L536 668 L558 702 L580 690 L700 690 L722 628 L744 752 L766 656 L788 708 L810 690 L1600 690"
+        fill="none" stroke="#3dffbe" stroke-opacity=".32" stroke-width="2" stroke-linejoin="round"/>
+
+  <!-- Barras de espectro -->
+  <g fill="#2ee6a8" fill-opacity=".16">
+    <rect x="60"  y="800" width="10" height="44" rx="3"/>
+    <rect x="80"  y="776" width="10" height="68" rx="3"/>
+    <rect x="100" y="812" width="10" height="32" rx="3"/>
+    <rect x="120" y="748" width="10" height="96" rx="3"/>
+    <rect x="140" y="790" width="10" height="54" rx="3"/>
+    <rect x="160" y="820" width="10" height="24" rx="3"/>
+    <rect x="180" y="766" width="10" height="78" rx="3"/>
+    <rect x="200" y="802" width="10" height="42" rx="3"/>
+    <rect x="220" y="784" width="10" height="60" rx="3"/>
+    <rect x="240" y="814" width="10" height="30" rx="3"/>
+  </g>
+
+  <!-- Trilhas de circuito (guerra cibernética) -->
+  <g fill="none" stroke="url(#fio)" stroke-width="1.6">
+    <path d="M900 860 L900 760 L1010 760 L1010 640 L1150 640"/>
+    <path d="M1180 880 L1180 800 L1300 800 L1300 700"/>
+    <path d="M620 880 L620 820 L760 820 L760 744 L860 744"/>
+    <path d="M1420 560 L1500 560 L1500 470 L1580 470"/>
+  </g>
+  <g fill="#6effd0" fill-opacity=".55">
+    <circle cx="1010" cy="640" r="4"/>
+    <circle cx="1300" cy="700" r="4"/>
+    <circle cx="760" cy="744" r="4"/>
+    <circle cx="1500" cy="470" r="4"/>
+    <circle cx="900" cy="760" r="3"/>
+  </g>
+
+  <!-- Dígitos esparsos -->
+  <g font-family="monospace" font-size="13" fill="#7fe0ff" fill-opacity=".14">
+    <text x="430" y="130">01001101 00100000</text>
+    <text x="1040" y="118">11010010 01000111</text>
+    <text x="300" y="470">10110100 01001010</text>
+    <text x="1320" y="880">00101110 11000101</text>
+    <text x="760" y="200">01000011 01001001</text>
+  </g>
+</svg>

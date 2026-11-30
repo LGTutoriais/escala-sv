@@ -1,0 +1,276 @@
+<div class="entre cabecalho">
+  <div>
+    <h1>Retirar da escala</h1>
+    <p class="suave pequeno">
+      Quem está retirado não é escalado enquanto durar o período. O <em>motivo</em> é o que
+      diz por quê — dispensa médica, férias, curso, operação. Dá para retirar uma companhia
+      inteira de uma vez.
+    </p>
+  </div>
+  <button class="btn btn-primario" (click)="nova()">Retirar da escala</button>
+</div>
+
+<div class="filtros">
+  <label class="marcavel">
+    <input type="checkbox" [ngModel]="soVigentes()" (ngModelChange)="alternarVigentes($event)" />
+    Mostrar só as que ainda não terminaram
+  </label>
+  <span class="crescer"></span>
+  @if (temFiltro()) {
+    <button class="btn btn-p btn-sutil" (click)="limparFiltros()">Limpar filtros</button>
+  }
+  <span class="minusculo fraco">
+    {{ dispensasFiltradas().length }} de {{ dispensas().length }}
+  </span>
+</div>
+
+@if (carregando()) {
+  <div class="cartao carregando">Carregando…</div>
+} @else {
+  <div class="cartao rolavel">
+    <table>
+      <thead>
+        <tr>
+          <th>Militar</th><th>Início</th><th>Fim</th><th>Dias</th>
+          <th>Serviços que pode tirar</th><th>Motivo</th><th>Situação</th><th></th>
+        </tr>
+        <tr class="linha-filtros">
+          <th>
+            <input type="search" placeholder="nome, posto, cia…"
+                   [ngModel]="fMilitar()" (ngModelChange)="fMilitar.set($event)" />
+          </th>
+          <th colspan="3">
+            <input type="search" placeholder="data…"
+                   [ngModel]="fPeriodo()" (ngModelChange)="fPeriodo.set($event)" />
+          </th>
+          <th>
+            <input type="search" placeholder="serviço…"
+                   [ngModel]="fServico()" (ngModelChange)="fServico.set($event)" />
+          </th>
+          <th>
+            <input type="search" placeholder="motivo…"
+                   [ngModel]="fMotivo()" (ngModelChange)="fMotivo.set($event)" />
+          </th>
+          <th colspan="2"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (d of dispensasFiltradas(); track d.id) {
+          <tr>
+            <td>
+              <strong>{{ d.militar?.posto?.abreviacao }} {{ d.militar?.nomeGuerra }}</strong>
+              @if (d.militar?.companhia) {
+                <span class="minusculo fraco bloco">{{ d.militar?.companhia }}</span>
+              }
+            </td>
+            <td class="mono">{{ dataBr(d.dataInicio) }}</td>
+            <td class="mono">{{ dataBr(d.dataFim) }}</td>
+            <td class="mono">{{ duracao(d) }}</td>
+            <td class="col-servicos">
+              @for (nome of servicosDoMilitar(d.militar); track nome) {
+                <span class="selo selo-preta">{{ nome }}</span>
+              } @empty {
+                <span class="minusculo fraco">nenhum serviço previsto para o posto dele</span>
+              }
+            </td>
+            <td>
+              {{ d.motivo || '—' }}
+              @if (d.aguardaApresentacao) {
+                <span class="selo selo-aviso bloco" title="Só volta à escala no dia seguinte ao da apresentação, que é em dia de expediente">
+                  aguarda apresentação
+                </span>
+              }
+              @if (d.dispensaDiaAnterior) {
+                <span class="selo selo-corrida bloco" title="Também não tira serviço na véspera do primeiro dia fora">
+                  dispensado da véspera
+                </span>
+              }
+            </td>
+            <td>
+              @if (vigente(d)) {
+                <span class="selo selo-aviso">em curso</span>
+              } @else {
+                <span class="selo selo-preta">fora do período</span>
+              }
+            </td>
+            <td>
+              <div class="acoes-linha">
+                @if (podeMexer(d)) {
+                  <button class="btn btn-p" (click)="editar(d)">Editar</button>
+                  <button class="btn btn-p btn-sutil" (click)="remover(d)">Remover</button>
+                } @else {
+                  <span class="minusculo fraco" title="De cabo para cima, quem altera é o gerente da escala">
+                    do gerente
+                  </span>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="8" class="vazio">
+              {{ temFiltro() ? 'Nenhuma retirada com esses filtros.' : 'Ninguém retirado da escala.' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+@if (editando(); as r) {
+  <div class="cortina" (click)="editando.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>{{ r.id ? 'Editar retirada' : 'Retirar da escala' }}</h2>
+        <button class="btn btn-sutil" (click)="editando.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        @if (!r.id) {
+          <div class="campo">
+            <label>Para quem</label>
+            <div class="linha opcoes-fim">
+              <label class="marcavel">
+                <input type="radio" name="quem" [checked]="!r.varios" (change)="mudar('varios', false)" />
+                Um militar
+              </label>
+              <label class="marcavel">
+                <input type="radio" name="quem" [checked]="r.varios" (change)="mudar('varios', true)" />
+                Vários militares de uma vez
+              </label>
+            </div>
+          </div>
+        }
+
+        @if (!r.varios) {
+          <div class="campo">
+            <label for="militar">Militar</label>
+            <seletor-busca
+              rotuloAcessivel="Escolher o militar"
+              [opcoes]="opcoesMilitares()"
+              [valor]="r.militarId"
+              (valorChange)="mudar('militarId', $event)"
+            />
+          </div>
+        } @else {
+          @if (companhias().length) {
+            <div class="campo">
+              <label>Companhias</label>
+              <div class="linha fichas-cia">
+                @for (c of companhias(); track c) {
+                  <button
+                    class="btn btn-p ficha"
+                    [class.btn-primario]="marcadosDaCompanhia(c) === totalDaCompanhia(c)"
+                    (click)="marcarCompanhia(c, marcadosDaCompanhia(c) !== totalDaCompanhia(c))"
+                  >
+                    {{ c }}
+                    <span class="minusculo">{{ marcadosDaCompanhia(c) }}/{{ totalDaCompanhia(c) }}</span>
+                  </button>
+                }
+              </div>
+              <p class="ajuda">Clique na companhia para marcar ou desmarcar todo o pessoal dela.</p>
+            </div>
+          }
+
+          <div class="campo">
+            <label for="buscaMil">Procurar militar</label>
+            <input id="buscaMil" type="text" placeholder="nome de guerra, posto, companhia…"
+                   [ngModel]="busca()" (ngModelChange)="busca.set($event)" autocomplete="off" />
+          </div>
+
+          <div class="linha entre acoes-selecao">
+            <span class="pequeno">
+              <strong>{{ totalSelecionado() }}</strong> militar(es) selecionado(s)
+            </span>
+            <span class="linha">
+              <button class="btn btn-p" (click)="marcarFiltrados(true)">Marcar os listados</button>
+              <button class="btn btn-p btn-sutil" (click)="marcarFiltrados(false)">Desmarcar os listados</button>
+            </span>
+          </div>
+
+          <div class="lista-selecao">
+            @for (m of militaresFiltrados(); track m.id) {
+              <label class="marcavel linha-selecao">
+                <input type="checkbox" [ngModel]="!!r.selecionados[m.id]"
+                       (ngModelChange)="alternarMilitar(m.id, $event)" />
+                <span class="posto-sel">{{ m.posto?.abreviacao }}</span>
+                <span class="crescer">{{ m.nomeGuerra }}</span>
+                <span class="minusculo fraco">{{ m.companhia }}</span>
+              </label>
+            } @empty {
+              <p class="vazio">Nenhum militar encontrado.</p>
+            }
+          </div>
+        }
+
+        <div class="campo">
+          <label for="inicio">Primeiro dia fora da escala</label>
+          <input id="inicio" type="date" [ngModel]="r.dataInicio" (ngModelChange)="mudar('dataInicio', $event)" />
+          <!-- O par do "aguarda apresentação": um cobre a saída, o outro a volta. -->
+          <label class="marcavel">
+            <input type="checkbox" [ngModel]="r.dispensaDiaAnterior"
+                   (ngModelChange)="mudar('dispensaDiaAnterior', $event)" />
+            Dispensar do dia anterior
+          </label>
+          <p class="ajuda">
+            Marque quando ele viaja ou sai na véspera: não tira serviço no dia anterior ao
+            primeiro dia fora. Na Visualização geral esse dia aparece em verde, como o dia da
+            apresentação.
+          </p>
+        </div>
+
+        <div class="campo">
+          <label>Até quando</label>
+          <div class="linha opcoes-fim">
+            <label class="marcavel">
+              <input type="radio" name="modo" value="DIAS" [checked]="r.modo === 'DIAS'" (change)="mudar('modo', 'DIAS')" />
+              Por número de dias
+            </label>
+            <label class="marcavel">
+              <input type="radio" name="modo" value="DATA" [checked]="r.modo === 'DATA'" (change)="mudar('modo', 'DATA')" />
+              Até uma data
+            </label>
+          </div>
+        </div>
+
+        @if (r.modo === 'DIAS') {
+          <div class="campo">
+            <label for="dias">Quantos dias</label>
+            <input id="dias" type="number" min="1" [ngModel]="r.dias" (ngModelChange)="mudar('dias', $event)" />
+            <p class="ajuda">O primeiro dia já conta. 1 dia = só o dia inicial.</p>
+          </div>
+        } @else {
+          <div class="campo">
+            <label for="fim">Último dia fora da escala</label>
+            <input id="fim" type="date" [ngModel]="r.dataFim" (ngModelChange)="mudar('dataFim', $event)" />
+          </div>
+        }
+
+        <div class="campo">
+          <label for="motivo">Motivo</label>
+          <input id="motivo" type="text" placeholder="Dispensa médica, curso, férias…"
+                 [ngModel]="r.motivo" (ngModelChange)="mudar('motivo', $event)" />
+        </div>
+
+        <label class="marcavel espaco">
+          <input type="checkbox" [ngModel]="r.aguardaApresentacao"
+                 (ngModelChange)="mudar('aguardaApresentacao', $event)" />
+          <span>
+            <strong>Aguardar apresentação do militar</strong>
+            <span class="minusculo fraco bloco">
+              Ele se apresenta no primeiro dia de expediente depois do período e só volta a
+              poder tirar serviço <strong>no dia seguinte</strong> ao da apresentação. Folga de
+              terça a sexta: apresenta na segunda, entra em escala a partir de terça.
+            </span>
+          </span>
+        </label>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="editando.set(null)">Cancelar</button>
+        <button class="btn btn-primario" (click)="salvar()">
+          {{ r.varios ? 'Lançar para ' + totalSelecionado() + ' militar(es)' : 'Salvar' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

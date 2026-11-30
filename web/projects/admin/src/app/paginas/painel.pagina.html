@@ -1,0 +1,385 @@
+<div class="entre cabecalho">
+  <div>
+    <h1>Painel da escala</h1>
+    <p class="suave pequeno">Gere a escala e publique para a tropa.</p>
+  </div>
+  <button class="btn btn-primario btn-g" (click)="aplicar()" [disabled]="aplicando()">
+    {{ aplicando() ? 'Processando…' : 'Aplicar atualização da escala' }}
+  </button>
+</div>
+
+@if (carregando()) {
+  <div class="cartao carregando">Carregando…</div>
+} @else if (status(); as s) {
+  <div class="indicadores">
+    <div class="cartao indicador">
+      <span class="rotulo">Publicada para a tropa</span>
+      <strong>{{ s.publicadoEm ? dataHoraBr(s.publicadoEm) : 'nunca' }}</strong>
+      <span class="minusculo fraco">{{ s.escalacoesPublicadas }} serviços visíveis</span>
+    </div>
+    <div class="cartao indicador">
+      <span class="rotulo">Escala gerada até</span>
+      <strong>{{ dataBr(s.ultimoDiaGerado) }}</strong>
+      <span class="minusculo fraco">horizonte de {{ s.horizonteDias }} dias</span>
+    </div>
+    <div class="cartao indicador">
+      <span class="rotulo">Edições manuais futuras</span>
+      <strong>{{ s.edicoesManuaisFuturas }}</strong>
+      <span class="minusculo fraco">preservadas na regeração</span>
+    </div>
+    <div class="cartao indicador">
+      <span class="rotulo">Intervalo entre serviços</span>
+      <strong>{{ s.intervaloMinimo }} dias livres</strong>
+      <span class="minusculo fraco">cede só por falta de efetivo</span>
+    </div>
+  </div>
+
+  @if (!s.publicadoEm) {
+    <div class="aviso aviso-atencao">
+      A tropa ainda não vê nada na porta 80. Clique em <strong>Aplicar atualização da escala</strong>
+      depois de cadastrar o efetivo e as vagas de cada função.
+    </div>
+  } @else if (s.pendentePublicacao) {
+    <div class="aviso aviso-atencao">
+      <strong>Há alterações na escala que a tropa ainda não vê.</strong>
+      Você editou a escala depois da última publicação. Clique em
+      <strong>Aplicar atualização da escala</strong> para publicar.
+    </div>
+  }
+
+  @if (trocaRetroativa()) {
+    <div class="aviso aviso-atencao">
+      <strong>Troca em dia que já passou está liberada.</strong>
+      É para acertar a escala do começo de uso: mexer no passado muda a conta de folga de quem
+      já tirou serviço. Desligue em <a routerLink="/parametros">Parâmetros</a> quando terminar.
+    </div>
+  }
+
+  <!-- Refazer um serviço: o ajuste fino depois da correção à mão. -->
+  <section class="cartao">
+    <div class="cartao-cabeca">
+      <h2>↻ Refazer um serviço a partir de um dia</h2>
+    </div>
+    <div class="cartao-corpo">
+      <p class="suave pequeno">
+        Depois de corrigir folgas e lançamentos à mão, use isto para o restante da escala se
+        redistribuir <strong>com as folgas de agora</strong>. Só o serviço escolhido é refeito,
+        e só da data em diante — o que vem antes dela e os outros serviços não são tocados.
+      </p>
+
+      <div class="campos">
+        <div class="campo">
+          <label for="rg-funcao">Serviço</label>
+          <select id="rg-funcao" [ngModel]="regerar().funcaoId"
+                  (ngModelChange)="mudarRegerar('funcaoId', $event)">
+            <option [ngValue]="null">— escolha o serviço —</option>
+            @for (f of funcoes(); track f.id) {
+              <option [ngValue]="f.id">{{ f.nome }}</option>
+            }
+          </select>
+        </div>
+        <div class="campo">
+          <label for="rg-inicio">A partir de</label>
+          <input id="rg-inicio" type="date" [min]="status()?.hoje" [ngModel]="regerar().inicio"
+                 (ngModelChange)="mudarRegerar('inicio', $event)" />
+          <p class="ajuda">
+            Deste dia <strong>até o fim da escala</strong>; os anteriores ficam intactos.
+          </p>
+        </div>
+
+      </div>
+
+      <label class="marcavel">
+        <input type="checkbox" [ngModel]="regerar().incluirManuais"
+               (ngModelChange)="mudarRegerar('incluirManuais', $event)" />
+        Refazer também o que foi lançado à mão no período
+      </label>
+      <p class="ajuda">
+        Desmarcado (o normal), o lançamento manual, a troca e a rendição do período
+        <strong>sobrevivem</strong> e o resto se arruma em volta deles. Marcado, o período é
+        limpo e redistribuído do zero — o que foi acertado à mão ali se perde.
+      </p>
+
+      <div class="linha">
+        <button class="btn btn-primario" [disabled]="regerando()" (click)="refazerFuncao()">
+          {{ regerando() ? 'Refazendo…' : 'Refazer este serviço' }}
+        </button>
+        <span class="minusculo fraco">
+          Depois de refazer, clique em <strong>Aplicar atualização</strong> para a tropa ver.
+        </span>
+      </div>
+
+      @if (resultadoRegerar(); as r) {
+        <div class="aviso aviso-ok">
+          <strong>{{ r.funcao }}</strong> — {{ dataBr(r.inicio) }} a {{ dataBr(r.fim) }}:
+          {{ r.apagadas }} lançamento(s) refeito(s), {{ r.criadas }} distribuído(s).
+          @if (r.vagasEmAberto.length) {
+            <span class="bloco">
+              {{ r.vagasEmAberto.length }} vaga(s) ficaram em aberto — veja a conferência abaixo.
+            </span>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="cartao">
+    <div class="cartao-cabeca">
+      <h2>Conferência da escala</h2>
+      <span class="minusculo fraco">de hoje até {{ dataBr(problemas()?.fim) }}</span>
+      <span class="crescer"></span>
+      <button class="btn btn-p" (click)="conferir()" [disabled]="conferindo()">
+        {{ conferindo() ? 'Conferindo…' : 'Conferir de novo' }}
+      </button>
+    </div>
+    <div class="cartao-corpo">
+      @if (conferindo() && !problemas()) {
+        <p class="suave">Conferindo…</p>
+      } @else if (problemas(); as p) {
+        @if (p.total === 0) {
+          <div class="aviso aviso-ok">
+            Nada a corrigir: todas as vagas preenchidas, ninguém escalado durante dispensa,
+            nenhum militar inativo na escala e o intervalo entre serviços respeitado.
+          </div>
+        }
+
+        @if (p.emDispensa.length) {
+          <div class="aviso aviso-erro">
+            <strong>{{ p.emDispensa.length }} militar(es) escalado(s) durante a própria dispensa.</strong>
+            Acontece quando a dispensa foi lançada depois da última geração. Clique em
+            <strong>Aplicar atualização da escala</strong> para refazer, ou troque à mão na
+            <a routerLink="/dia">Escala do dia</a>.
+          </div>
+          <div class="rolavel">
+            <table>
+              <thead><tr><th>Dia</th><th>Função</th><th>Militar</th><th>Dispensa</th></tr></thead>
+              <tbody>
+                @for (c of p.emDispensa.slice(0, 25); track $index) {
+                  <tr>
+                    <td class="mono">{{ dataBr(c.data) }}</td>
+                    <td>{{ c.funcao }}</td>
+                    <td><strong>{{ c.militar }}</strong></td>
+                    <td class="pequeno">{{ c.periodo }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (p.inativos.length) {
+          <div class="aviso aviso-erro">
+            <strong>{{ p.inativos.length }} serviço(s) com militar inativo.</strong>
+            Militares desativados continuam na escala já gerada até você gerar de novo.
+          </div>
+          <div class="rolavel">
+            <table>
+              <thead><tr><th>Dia</th><th>Função</th><th>Militar</th></tr></thead>
+              <tbody>
+                @for (c of p.inativos.slice(0, 15); track $index) {
+                  <tr>
+                    <td class="mono">{{ dataBr(c.data) }}</td>
+                    <td>{{ c.funcao }}</td>
+                    <td><strong>{{ c.militar }}</strong></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (p.impedidos.length) {
+          <div class="aviso aviso-erro">
+            <strong>{{ p.impedidos.length }} serviço(s) com militar impedido.</strong>
+            Lançados à mão em dia que uma
+            <a routerLink="/alteracoes">alteração excepcional</a> não permite. A geração
+            respeita a restrição, mas não apaga o que você travou — confira estes.
+          </div>
+          <div class="rolavel">
+            <table>
+              <thead><tr><th>Dia</th><th>Função</th><th>Militar</th><th>Motivo</th></tr></thead>
+              <tbody>
+                @for (c of p.impedidos.slice(0, 15); track $index) {
+                  <tr>
+                    <td class="mono">{{ dataBr(c.data) }}</td>
+                    <td>{{ c.funcao }}</td>
+                    <td><strong>{{ c.militar }}</strong></td>
+                    <td class="minusculo">{{ c.motivo }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (p.vagasEmAberto.length) {
+          <div class="aviso aviso-atencao">
+            <strong>{{ p.vagasEmAberto.length }} vaga(s) sem ninguém.</strong>
+            Falta efetivo disponível, ou a vaga foi criada depois da última geração.
+          </div>
+          <div class="rolavel">
+            <table>
+              <thead><tr><th>Dia</th><th>Função</th><th>Posto</th><th>Faltam</th></tr></thead>
+              <tbody>
+                @for (c of p.vagasEmAberto.slice(0, 25); track $index) {
+                  <tr>
+                    <td class="mono">{{ dataBr(c.data) }}</td>
+                    <td>{{ c.funcao }}</td>
+                    <td>{{ c.posto }}</td>
+                    <td><span class="selo selo-aviso">{{ c.faltando }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (p.antiguidadeInvertida.length) {
+          <div class="aviso aviso-atencao">
+            <strong>{{ p.antiguidadeInvertida.length }} dia(s) com antiguidade invertida.</strong>
+            O moderno está no serviço que comanda o do antigo. A geração respeita a ordem, então
+            isto vem de lançamento à mão ou de troca — veja se é proposital.
+          </div>
+          <div class="rolavel">
+            <table>
+              <thead>
+                <tr><th>Dia</th><th>Deveria ser o mais antigo</th><th>Está subordinado</th><th></th></tr>
+              </thead>
+              <tbody>
+                @for (c of p.antiguidadeInvertida.slice(0, 20); track $index) {
+                  <tr>
+                    <td class="mono">{{ dataBr(c.data) }}</td>
+                    <td>
+                      <strong>{{ c.militar }}</strong>
+                      <span class="minusculo fraco"> — {{ c.funcao }}</span>
+                    </td>
+                    <td>
+                      <strong>{{ c.militarSubordinado }}</strong>
+                      <span class="minusculo fraco"> — {{ c.funcaoSubordinada }}</span>
+                    </td>
+                    <td>
+                      @if (c.troca) { <span class="selo">troca</span> }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (p.intervalosCurtos.length) {
+          <div class="aviso aviso-info">
+            <strong>{{ p.intervalosCurtos.length }} serviço(s) com menos de
+            {{ s.intervaloMinimo }} dias de intervalo.</strong>
+            Normal quando falta efetivo ou quando você escalou à mão de propósito —
+            está aqui só para conferência.
+          </div>
+          <div class="rolavel">
+            <table>
+              <thead><tr><th>Militar</th><th>Serviço</th><th>Próximo</th><th>Intervalo</th></tr></thead>
+              <tbody>
+                @for (c of p.intervalosCurtos.slice(0, 20); track $index) {
+                  <tr>
+                    <td><strong>{{ c.militar }}</strong></td>
+                    <td class="mono">{{ dataBr(c.de) }}</td>
+                    <td class="mono">{{ dataBr(c.para) }}</td>
+                    <td>{{ c.dias }} dia(s)</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    </div>
+  </section>
+
+  @if (resultado(); as r) {
+    <section class="cartao">
+      <div class="cartao-cabeca">
+        <h2>Resultado da última atualização</h2>
+      </div>
+      <div class="cartao-corpo">
+        <p>
+          Período de <strong>{{ dataBr(r.inicio) }}</strong> a <strong>{{ dataBr(r.fim) }}</strong>:
+          {{ r.criadas }} serviços gerados, {{ r.preservadas }} mantidos das suas edições manuais,
+          {{ r.publicadas }} publicados.
+        </p>
+
+        @if (!r.vagasEmAberto.length && !r.intervalosRelaxados.length) {
+          <div class="aviso aviso-ok">
+            Nenhum problema: todas as vagas foram preenchidas respeitando dispensas e o intervalo mínimo.
+          </div>
+        }
+
+        @if (r.vagasEmAberto.length) {
+          <div class="aviso aviso-erro">
+            <strong>{{ r.vagasEmAberto.length }} vaga(s) sem ninguém disponível.</strong>
+            Faltou efetivo, ou todos estavam dispensados, sem habilitação ou já escalados no dia.
+          </div>
+          <div class="rolavel">
+            <table>
+              <thead>
+                <tr><th>Dia</th><th>Função</th><th>Posto</th><th>Faltam</th></tr>
+              </thead>
+              <tbody>
+                @for (a of r.vagasEmAberto.slice(0, 40); track $index) {
+                  <tr>
+                    <td class="mono">{{ dataBr(a.data) }}</td>
+                    <td>{{ a.funcaoNome }}</td>
+                    <td>{{ a.postoAbrev }}</td>
+                    <td><span class="selo selo-perigo">{{ a.faltando }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (r.vagasEmAberto.length > 40) {
+            <p class="minusculo fraco">…e mais {{ r.vagasEmAberto.length - 40 }} linha(s).</p>
+          }
+        }
+
+        @if (r.intervalosRelaxados.length) {
+          <div class="aviso aviso-atencao">
+            <strong>{{ r.intervalosRelaxados.length }} serviço(s) com menos de {{ status()?.intervaloMinimo }} dias de intervalo.</strong>
+            Não havia mais ninguém daquela escala disponível no dia.
+          </div>
+          <div class="rolavel">
+            <table>
+              <thead>
+                <tr><th>Dia</th><th>Função</th><th>Posto</th><th>Militares</th></tr>
+              </thead>
+              <tbody>
+                @for (a of r.intervalosRelaxados.slice(0, 40); track $index) {
+                  <tr>
+                    <td class="mono">{{ dataBr(a.data) }}</td>
+                    <td>{{ a.funcaoNome }}</td>
+                    <td>{{ a.postoAbrev }}</td>
+                    <td><span class="selo selo-aviso">{{ a.faltando }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <section class="cartao">
+    <div class="cartao-cabeca"><h2>Como funciona</h2></div>
+    <div class="cartao-corpo passos">
+      <ol>
+        <li>Cadastre a hierarquia em <a routerLink="/postos">Postos e graduações</a> e arraste para ordenar.</li>
+        <li>Importe ou cadastre o <a routerLink="/efetivo">Efetivo</a>, informando a data em que cada militar
+            zerou a escala preta e a vermelha, quem tem habilitação e a que serviços cada um concorre.</li>
+        <li>Em <a routerLink="/funcoes">Funções de serviço</a>, defina quantos militares de cada posto entram
+            por dia, na preta e na vermelha.</li>
+        <li>Marque feriados e dias trocados no <a routerLink="/calendario">Calendário</a> e lance as
+            <a routerLink="/dispensas">Dispensas</a>.</li>
+        <li>Clique em <strong>Aplicar atualização da escala</strong>. Ajuste o que quiser em
+            <a routerLink="/dia">Escala do dia</a> e clique de novo — suas edições manuais são preservadas.</li>
+      </ol>
+    </div>
+  </section>
+}

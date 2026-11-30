@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.angular/
+*.tsbuildinfo
+.env
+*.log
+.DS_Store
+
+# Material de apoio para o wiki interno; não versionado de propósito.
+dev/

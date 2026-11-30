@@ -1,0 +1,493 @@
+:host { display: block; min-height: 100vh; }
+
+/* ------------------------------------------------------------------ topo */
+.topo {
+  box-shadow: var(--sombra-topo);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.topo { background-position: right 30%; }
+.topo-conteudo {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 1.7rem 1.25rem 1.55rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.marca h1 {
+  font-size: 1.75rem;
+  letter-spacing: .005em;
+  text-shadow: 0 1px 14px rgba(0, 0, 0, .45);
+}
+.publicado { color: rgba(214, 245, 233, .8); display: block; margin-top: .15rem; }
+.btn-previsao {
+  background: rgba(46, 230, 168, .14);
+  border-color: rgba(46, 230, 168, .5);
+  color: #d8fff0;
+  backdrop-filter: blur(3px);
+}
+.btn-previsao:hover {
+  background: rgba(46, 230, 168, .26);
+  border-color: rgba(46, 230, 168, .8);
+  color: #fff;
+}
+
+/* -------------------------------------------------------------- conteúdo */
+.conteudo { max-width: 1500px; margin: 0 auto; padding: 1.25rem; }
+
+.navegacao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: 1.1rem;
+}
+.linha-nav { display: flex; align-items: center; justify-content: center; gap: .6rem; flex-wrap: wrap; }
+.titulo-periodo {
+  min-width: 15rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.titulo-periodo strong { font-size: 1.22rem; letter-spacing: -.01em; }
+.opcoes { gap: .4rem; }
+.aviso-janela { margin: 0; }
+
+.btn-bi {
+  display: block;
+  margin: .15rem auto 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: .95rem;
+  line-height: 1;
+  padding: .1rem .25rem;
+  border-radius: 4px;
+  opacity: .55;
+}
+.btn-bi:hover { opacity: 1; background: rgba(15, 143, 106, .12); }
+
+.semana { margin-bottom: 1.1rem; overflow: hidden; }
+.semana .cartao-cabeca { background: var(--superficie-2); }
+
+/* --------------------------------------------------------------- grade */
+.grade { min-width: 980px; }
+.grade th, .grade td { border: 1px solid var(--borda); vertical-align: top; }
+
+.col-funcao {
+  width: 190px;
+  min-width: 190px;
+  background: var(--superficie-2);
+  font-size: .88rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--texto);
+  font-weight: 600;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+thead .col-funcao { z-index: 2; }
+
+.col-dia {
+  text-align: center;
+  padding: .45rem .3rem;
+  background: var(--superficie-2);
+  color: var(--texto);
+}
+.dia-nome { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-suave); }
+.dia-numero { display: block; font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.marca-excecao {
+  display: block;
+  color: var(--vermelha-forte);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.marca-feriado {
+  display: block;
+  color: var(--vermelha-forte);
+  font-weight: 600;
+  line-height: 1.15;
+  max-width: 7rem;
+  margin: 0 auto;
+}
+
+/* Requisito 16: dia de escala vermelha pintado de vermelho */
+.dia-vermelho { background: var(--vermelha-fundo) !important; }
+th.dia-vermelho, th.dia-vermelho .dia-nome, th.dia-vermelho .dia-numero { color: var(--vermelha-forte); }
+td.dia-vermelho { border-color: var(--vermelha-borda); }
+
+/* Coluna de hoje: barra no cabeçalho e um fio nas laterais da coluna.
+   Marcar cada célula com a barra empilharia traços ao longo da tabela. */
+th.dia-hoje {
+  box-shadow: inset 0 3px 0 var(--acento);
+  font-weight: 700;
+}
+th.dia-hoje .dia-nome { color: var(--acento); }
+td.dia-hoje {
+  box-shadow: inset 1px 0 0 rgba(15, 143, 106, .35), inset -1px 0 0 rgba(15, 143, 106, .35);
+}
+tbody tr:last-child td.dia-hoje {
+  box-shadow: inset 1px 0 0 rgba(15, 143, 106, .35), inset -1px 0 0 rgba(15, 143, 106, .35),
+              inset 0 -2px 0 rgba(15, 143, 106, .35);
+}
+/* Coluna do serviço que o militar acabou de procurar. Fica mais forte que a
+   coluna de hoje de propósito: é o motivo pelo qual ele chegou nesta tela. */
+th.dia-destacado {
+  box-shadow: inset 0 3px 0 #f59e0b;
+  font-weight: 700;
+}
+th.dia-destacado .dia-numero { color: #b45309; }
+td.dia-destacado, th.dia-destacado { background: #fef3c7; }
+
+.rendicao { color: #b45309; font-weight: 700; }
+.nome.rendeu { opacity: .85; font-style: italic; }
+
+.fora-do-mes { opacity: .45; }
+
+.celula { padding: .4rem; min-width: 112px; }
+.militar {
+  display: flex;
+  align-items: baseline;
+  gap: .3rem;
+  padding: .12rem 0;
+  font-size: .88rem;
+  line-height: 1.3;
+}
+.militar + .militar { border-top: 1px dashed var(--borda); }
+.posto { font-size: .72rem; color: var(--texto-suave); font-weight: 700; white-space: nowrap; }
+.nome { font-weight: 600; }
+.sem-escala { color: var(--texto-fraco); }
+.troca { color: var(--acento); font-weight: 700; }
+
+/* Vaga sem militar nomeado: "A Cargo da 3ª Cia" */
+.militar.texto-livre .nome {
+  font-weight: 500;
+  font-style: italic;
+  color: var(--texto-suave);
+}
+
+/* ------------------------------------------------------------- legenda */
+.legenda {
+  display: flex;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  padding: .5rem .25rem 1.5rem;
+  font-size: .82rem;
+  color: var(--texto-suave);
+}
+.item-legenda { display: inline-flex; align-items: center; gap: .4rem; }
+.amostra { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--borda-forte); display: inline-block; }
+.amostra-preta { background: var(--preta-fundo); }
+.amostra-vermelha { background: var(--vermelha-fundo); border-color: var(--vermelha-borda); }
+.amostra-texto { background: repeating-linear-gradient(45deg, #fff, #fff 3px, #e7edf3 3px, #e7edf3 6px); }
+
+/* ------------------------------------------------------------- previsão */
+.titulo-bloco { margin: 1.1rem 0 .5rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--texto-suave); }
+.cabeca-previsao { margin-bottom: .2rem; }
+
+.folgas { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.folga {
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-p);
+  padding: .6rem .7rem;
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  background: var(--superficie-2);
+}
+.folga strong { font-size: 1.05rem; }
+
+.proximos { list-style: none; margin: 0; padding: 0; }
+.proximos li {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .5rem .2rem;
+  border-bottom: 1px solid var(--borda);
+  flex-wrap: wrap;
+}
+.proximos li:last-child { border-bottom: none; }
+.proximo-data { font-weight: 600; }
+.proximo-dia { min-width: 5.5rem; font-size: .85rem; }
+.em-dias { min-width: 5rem; text-align: right; }
+.btn-ir { white-space: nowrap; }
+
+.lista-militares { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow-y: auto; }
+.linha-militar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .5rem .6rem;
+  border: none;
+  border-bottom: 1px solid var(--borda);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.linha-militar:hover { background: var(--superficie-2); }
+
+@media (max-width: 640px) {
+  .topo-conteudo { padding: 1.05rem 1rem; }
+  .marca h1 { font-size: 1.2rem; }
+  .conteudo { padding: .85rem; }
+  .mes-atual { min-width: 9rem; font-size: 1.05rem; }
+}
+
+
+/* --------------------------------------------------------------- rodapé */
+.credito {
+  text-align: center;
+  padding: 1.1rem 1rem 1.6rem;
+  font-size: .8rem;
+  color: var(--texto-fraco);
+  border-top: 1px solid var(--borda);
+  margin-top: .5rem;
+}
+
+/* ---------------------------------------------------- folha de impressão */
+.cabecalho-impressao { display: none; }
+
+@media print {
+  /* Cores chapadas precisam ser autorizadas, senão a escala vermelha sai branca. */
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  .topo,
+  .navegacao-mes,
+  .credito,
+  .cortina,
+  .sem-impressao { display: none !important; }
+
+  /* Com uma semana escolhida, só ela vai para o papel. */
+  :host(.imprimindo) .semana:not(.para-impressao) { display: none !important; }
+
+  .conteudo { padding: 0; max-width: none; }
+
+  .cabecalho-impressao {
+    display: block;
+    margin-bottom: .5rem;
+  }
+  .cabecalho-impressao h1 { font-size: 15pt; }
+  .cabecalho-impressao .periodo { font-size: 11pt; font-weight: 600; margin: .15rem 0; }
+  .cabecalho-impressao .minusculo { color: #555; }
+
+  .semana {
+    border: none;
+    box-shadow: none;
+    margin: 0;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .semana > .cartao-cabeca { display: none; }
+
+  .rolavel { overflow: visible; }
+  /* Largura fixa: sem isso o conteúdo empurra a tabela para fora da margem
+     e a coluna de sábado sai cortada da folha. */
+  .grade {
+    min-width: 0;
+    width: 100%;
+    table-layout: fixed;
+    font-size: 8.5pt;
+  }
+  .grade th, .grade td { padding: 2pt 3pt; border-color: #999; word-break: break-word; }
+
+  /* Coluna fixa na tela atrapalha no papel. */
+  .col-funcao { position: static; width: 20%; min-width: 0; }
+  .col-dia { width: 11.4%; }
+  .celula { min-width: 0; }
+  .militar { font-size: 8.5pt; padding: 0; }
+  .posto { font-size: 7pt; }
+  .dia-numero { font-size: 10pt; }
+  .fora-do-mes { opacity: 1; }
+  .dia-hoje, td.dia-hoje, th.dia-hoje { box-shadow: none !important; }
+  /* O destaque é ajuda de tela; no papel só tira tinta e confunde. */
+  td.dia-destacado, th.dia-destacado { background: none !important; box-shadow: none !important; }
+
+  .legenda { padding: .4rem 0 0; font-size: 7.5pt; }
+}
+
+@page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+/* ---------------------------------------------------------------------------
+   Previsão de Escala: o documento semanal que o sargenteante assina.
+   O layout imita o modelo em papel — paisagem, moldura fina, nomes centrados —
+   porque ele é conferido lado a lado com os anteriores e vai assinado.
+   --------------------------------------------------------------------------- */
+.cortina-doc {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 55%);
+  z-index: 40;
+}
+
+.janela-doc {
+  position: fixed;
+  inset: 2vh 2vw;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #000;
+  border-radius: 6px;
+  overflow: auto;
+  box-shadow: 0 10px 40px rgb(0 0 0 / 40%);
+}
+
+.barra-doc {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.5rem 0.7rem;
+  background: var(--superficie-2, #eef1f5);
+  border-bottom: 1px solid var(--borda, #cbd5e1);
+}
+
+.folha-previsao {
+  padding: 10mm 8mm;
+  font-family: 'Liberation Serif', 'Times New Roman', Times, serif;
+  font-size: 10pt;
+  line-height: 1.25;
+}
+
+.cab-previsao {
+  text-align: center;
+  margin-bottom: 0.6rem;
+
+  .linha-cab { font-weight: 700; letter-spacing: 0.02em; }
+  .titulo-previsao { margin-top: 0.35rem; font-weight: 700; }
+}
+
+.obs-previsao {
+  margin: 0 0 0.8rem;
+  font-size: 8.5pt;
+  font-style: italic;
+}
+
+.tabela-previsao {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+
+  th, td {
+    border: 1px solid #000;
+    padding: 6px 4px;
+    text-align: center;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+    /* Linha com folga: o documento é conferido de perto e preenchido à mão. */
+    height: 2.1rem;
+  }
+
+  /* Cabeçalhos: fundo cinza, preto e em negrito, como no modelo. */
+  thead th {
+    font-size: 8.5pt;
+    font-weight: 700;
+    color: #000;
+    background: #d9d9d9;
+  }
+
+  /* A coluna da esquerda é o nome do serviço: preto e em negrito. */
+  .col-servico {
+    width: 14%;
+    text-align: center;
+    font-weight: 700;
+    font-size: 8.5pt;
+    color: #000;
+    background: #d9d9d9;
+  }
+
+  /* "EFETIVO" na vertical, para a coluna ficar estreita como no original. */
+  .col-efetivo {
+    width: 3.2%;
+    font-size: 8.5pt;
+    padding: 2px;
+  }
+
+  .efetivo-girado {
+    display: inline-block;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+    letter-spacing: 0.04em;
+  }
+
+  .data-doc { font-weight: 700; }
+  .semana-doc { font-weight: 400; font-size: 8pt; }
+
+  .cel-doc { font-size: 8.5pt; }
+  /* Dia de escala vermelha: a letra sai vermelha, o resto preto. */
+  .cel-vermelha { color: #c00000; }
+  .item-doc + .item-doc { margin-top: 3px; }
+  .titular-doc { display: block; }
+  /* Numa troca, quem de fato tira o serviço sai entre parênteses, embaixo. */
+  .substituto-doc { display: block; font-size: 8pt; }
+  .texto-doc { display: block; }
+  .vazio-doc { color: inherit; }
+}
+
+.pe-previsao {
+  margin-top: 1.4rem;
+  text-align: center;
+
+  .atualizada { margin: 0 0 1.6rem; }
+  .assinatura-nome { margin: 0; font-weight: 700; }
+  .assinatura-funcao { margin: 0; }
+  .assinatura-vazia { color: #b45309; font-size: 9pt; }
+}
+
+/* A folha sai em paisagem e ocupa a página inteira. */
+/* Com a previsão aberta, o papel leva só ela — e em paisagem, que é o formato
+   do documento em uso. */
+@media print {
+  .cortina-doc { display: none !important; }
+
+  :host(.imprimindo-doc) .conteudo,
+  :host(.imprimindo-doc) .topo,
+  :host(.imprimindo-doc) .navegacao-mes,
+  :host(.imprimindo-doc) .credito { display: none !important; }
+
+  .janela-doc {
+    position: static;
+    inset: auto;
+    box-shadow: none;
+    border-radius: 0;
+    overflow: visible;
+    background: #fff;
+  }
+
+  .folha-previsao { padding: 0; }
+
+  /* Com as linhas mais altas a tabela passa de uma folha; o cabeçalho se
+     repete na seguinte para a página 2 continuar legível sozinha. */
+  .tabela-previsao {
+    page-break-inside: auto;
+
+    thead { display: table-header-group; }
+    tfoot { display: table-footer-group; }
+    tr { page-break-inside: avoid; break-inside: avoid; }
+    th, td { border-color: #000; }
+    thead th, .col-servico { background: #d9d9d9 !important; }
+  }
+
+  .pe-previsao { page-break-inside: avoid; break-inside: avoid; }
+}
+
+/* O documento é paisagem; a grade comum segue retrato. */
+@page previsao {
+  size: A4 landscape;
+  margin: 8mm;
+}

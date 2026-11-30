@@ -1,0 +1,160 @@
+.moldura { display: flex; min-height: 100vh; }
+
+.lateral {
+  width: 252px;
+  flex: 0 0 252px;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  background-position: left center;
+}
+.marca {
+  padding: 1.1rem 1.1rem .95rem;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+.emblema { font-size: 1.5rem; line-height: 1; }
+.marca-texto { display: block; }
+.marca strong { display: block; font-size: 1.02rem; letter-spacing: -.01em; }
+.marca span { color: rgba(214, 245, 233, .72); }
+
+nav { padding: .6rem .5rem; flex: 1 1 auto; overflow-y: auto; }
+
+/* Título de grupo: separa sem ocupar linha de menu. O primeiro não leva margem
+   superior, senão abre um vão no alto da barra. */
+.grupo-menu {
+  margin: .9rem .6rem .25rem;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .45);
+}
+.grupo-menu:first-child { margin-top: .2rem; }
+.item {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .55rem .7rem;
+  border-radius: var(--raio-p);
+  color: rgba(255, 255, 255, .86);
+  text-decoration: none;
+  font-size: .92rem;
+  margin-bottom: .12rem;
+}
+.item:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.item.ativo {
+  background: rgba(46, 230, 168, .17);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--acento-claro);
+}
+.icone { width: 1.2rem; text-align: center; opacity: .9; }
+
+.rodape-lateral {
+  padding: .85rem 1rem;
+  border-top: 1px solid rgba(255, 255, 255, .14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+}
+.usuario strong { display: block; font-size: .88rem; }
+.usuario span { color: rgba(214, 245, 233, .7); }
+.rodape-lateral .btn { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .3); color: #fff; }
+.rodape-lateral .btn:hover { background: rgba(255, 255, 255, .24); }
+
+.area { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.barra {
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borda);
+  padding: .55rem 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.link-publico { color: var(--texto-suave); text-decoration: none; margin-left: auto; }
+.link-publico:hover { color: var(--acento); }
+.principal { padding: 1.25rem; max-width: 1400px; width: 100%; flex: 1 1 auto; }
+
+.credito {
+  padding: .9rem 1.25rem 1.2rem;
+  font-size: .78rem;
+  color: var(--texto-fraco);
+  border-top: 1px solid var(--borda);
+  background: var(--superficie);
+}
+
+.so-celular { display: none; }
+.sombra-menu { display: none; }
+
+@media (max-width: 900px) {
+  .lateral {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 40;
+    transform: translateX(-100%);
+    transition: transform .2s ease;
+  }
+  .menu-aberto .lateral { transform: translateX(0); }
+  .so-celular { display: inline-flex; }
+  .menu-aberto .sombra-menu {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 32, 48, .4);
+    z-index: 30;
+  }
+  .principal { padding: 1rem; }
+}
+
+/* Contador de pendências no menu: o que espera resposta do brigada. */
+.aviso-menu {
+  margin-left: auto;
+  min-width: 1.25rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--perigo);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+
+/* Lembrete de aplicar, fixo no canto direito. Fica fora do fluxo para não
+   empurrar a tela que o brigada está usando, e acima do conteúdo porque é um
+   lembrete, não parte da página. */
+.aviso-pendente {
+  position: fixed;
+  right: 1rem;
+  bottom: 1.2rem;
+  z-index: 40;
+  max-width: 19rem;
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  padding: .75rem .9rem;
+  border: 1px solid #d97706;
+  border-left-width: 4px;
+  border-radius: var(--raio-p);
+  background: #fffbeb;
+  color: #78350f;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .18);
+}
+.aviso-pendente .linha { display: flex; gap: .4rem; margin-top: .15rem; }
+
+@media (max-width: 640px) {
+  /* No celular o rodapé e o aviso disputariam o mesmo canto. */
+  .aviso-pendente { left: 1rem; right: 1rem; max-width: none; bottom: .8rem; }
+}
+
+@media print {
+  .aviso-pendente { display: none; }
+}

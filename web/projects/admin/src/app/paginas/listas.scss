@@ -1,0 +1,382 @@
+.cabecalho { margin-bottom: 1.1rem; align-items: flex-end; }
+.cabecalho h1 { margin-bottom: .15rem; }
+
+.lista { padding: .35rem; }
+.linha-lista {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .55rem .6rem;
+  border-radius: var(--raio-p);
+  background: var(--superficie);
+  border: 1px solid transparent;
+}
+.linha-lista:hover { background: var(--superficie-2); border-color: var(--borda); }
+.linha-lista + .linha-lista { border-top: 1px solid var(--borda); border-radius: 0; }
+.posicao { width: 2.2rem; color: var(--texto-fraco); font-size: .82rem; }
+
+.grupo { margin-bottom: 1rem; }
+.grupo-cabeca {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .6rem 1rem;
+  background: var(--superficie-2);
+  border-bottom: 1px solid var(--borda);
+  font-weight: 600;
+}
+.secao-titulo { margin: 1.4rem 0 .6rem; font-size: .82rem; text-transform: uppercase; letter-spacing: .05em; color: var(--texto-suave); }
+.acoes-linha { display: flex; gap: .35rem; }
+.filtros { display: flex; gap: .6rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1rem; }
+.filtros .campo { margin: 0; }
+
+.dados-funcao { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.dados-funcao .bloco { flex-basis: 100%; }
+.selos { display: inline-flex; gap: .3rem; flex-wrap: wrap; }
+.modal.largo { max-width: 760px; }
+.col-qtd { width: 150px; }
+.col-qtd input { width: 100%; }
+.marcavel.espaco { margin-top: .5rem; }
+
+.dados-militar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.dados-militar .bloco { flex-basis: 100%; }
+.folgas-linha { display: inline-flex; gap: .3rem; flex-shrink: 0; }
+.grade-funcoes { display: grid; gap: .4rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.acoes-marcar { margin-bottom: .6rem; }
+.campo.espaco { margin-top: .8rem; }
+.mini { width: 5rem !important; display: inline-block; padding: .15rem .35rem !important; }
+.resumo-import { margin: .8rem 0 .5rem; }
+.tabela-import { max-height: 42vh; overflow-y: auto; }
+tr.recusada td { background: var(--perigo-fundo); }
+.bloco { display: block; }
+
+.opcoes-fim { gap: 1.2rem; }
+
+.solicitacao { margin-bottom: .9rem; }
+.referencia { margin-bottom: .5rem; }
+.texto-pedido { white-space: pre-wrap; margin-bottom: .8rem; }
+.acoes-pedido { margin-top: .4rem; }
+
+.acoes-salvar { margin-top: 1rem; }
+section.cartao { margin-bottom: 1.1rem; }
+
+
+/* --------------------------------------------- seleção múltipla de militares */
+.fichas-cia { gap: .4rem; }
+.ficha { gap: .35rem; }
+.ficha .minusculo { opacity: .75; }
+.acoes-selecao { margin-bottom: .5rem; }
+.lista-selecao {
+  max-height: 36vh;
+  overflow-y: auto;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-p);
+  padding: .25rem;
+}
+.linha-selecao {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .32rem .45rem;
+  border-radius: var(--raio-p);
+  font-weight: 400;
+}
+.linha-selecao:hover { background: var(--superficie-2); }
+.posto-sel {
+  min-width: 3.6rem;
+  font-size: .76rem;
+  font-weight: 700;
+  color: var(--texto-suave);
+}
+
+.acoes-modelo { margin-bottom: .85rem; }
+.postos-aceitos { margin: .7rem 0 .2rem; }
+.postos-aceitos summary { cursor: pointer; color: var(--texto-suave); font-weight: 600; }
+.postos-aceitos p { margin: .4rem 0 0; line-height: 1.5; }
+
+.filtros-concorrentes { margin-bottom: .6rem; }
+.separador { opacity: .5; margin: 0 .15rem; }
+
+.tabela-vagas select, .tabela-vagas input { width: 100%; }
+.tabela-vagas td { vertical-align: middle; }
+.acoes-vaga { margin-top: .7rem; }
+
+/* Linha de vaga: os postos que podem preencher viram etiquetas marcáveis, para
+   o brigada trocar Sd EV por Sd EP sem mexer na quantidade. */
+.rotulo-vaga {
+  width: 100%;
+  margin-bottom: 0.35rem;
+  font-size: 0.82rem;
+}
+
+.postos-vaga {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  max-width: 24rem;
+}
+
+.chip-posto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.12rem 0.4rem;
+  border: 1px solid var(--borda, #cbd5e1);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  cursor: pointer;
+  user-select: none;
+  background: #fff;
+
+  input { margin: 0; }
+
+  &.marcado {
+    border-color: var(--primario, #1d4ed8);
+    background: #eaf1ff;
+    font-weight: 600;
+  }
+}
+
+.aviso-vaga {
+  display: block;
+  margin-top: 0.25rem;
+  color: #b45309;
+}
+
+/* Backup: a restauração é destrutiva, então o aviso tem que pesar na tela. */
+.secao-backup {
+  h3 { margin: 1.2rem 0 0.4rem; font-size: 0.95rem; }
+
+  .aviso-forte {
+    padding: 0.5rem 0.7rem;
+    border-left: 3px solid #b91c1c;
+    border-radius: 0 4px 4px 0;
+    background: #fef2f2;
+    color: #7f1d1d;
+  }
+
+  input[type='file'] { font-size: 0.85rem; }
+}
+
+/* Seletor de dias do serviço eventual: grade do mês com os dias marcáveis. */
+.linha-opcao {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin-bottom: 0.9rem;
+  cursor: pointer;
+
+  input { margin-top: 0.2rem; }
+}
+
+.navegacao-mes {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.grade-dias {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+  background: var(--borda);
+  padding: 1px;
+  margin-bottom: 0.6rem;
+
+  .cabeca-semana {
+    background: var(--superficie-2);
+    padding: 0.3rem;
+    text-align: center;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+  }
+
+  .celula-vazia { background: var(--superficie); }
+}
+
+.celula-marcavel {
+  background: var(--superficie);
+  border: 0;
+  padding: 0.5rem 0.2rem;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  color: inherit;
+
+  &.fds { color: var(--perigo); }
+
+  &:hover { background: var(--superficie-2); }
+
+  &.marcado {
+    background: var(--primario);
+    color: #fff;
+    font-weight: 700;
+  }
+}
+
+/* Parâmetros da previsão: campos curtos lado a lado. */
+.grade-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.6rem 1rem;
+}
+
+/* Uma linha de filtros sob o cabeçalho da tabela. */
+.linha-filtros th {
+  padding: 0.25rem 0.35rem;
+  background: var(--superficie-2);
+
+  input {
+    width: 100%;
+    padding: 0.2rem 0.35rem;
+    font-size: 0.78rem;
+  }
+}
+
+.col-servicos {
+  max-width: 22rem;
+
+  .selo { margin: 0 0.15rem 0.15rem 0; }
+}
+
+.separador-modal {
+  margin: 1.1rem 0 0.8rem;
+  border: 0;
+  border-top: 1px solid var(--borda);
+}
+
+.tabela-periodos {
+  width: 100%;
+  font-size: 0.84rem;
+
+  th, td { padding: 0.2rem 0.3rem; }
+  input, select { width: 100%; font-size: 0.82rem; }
+  td:nth-child(1) { min-width: 13rem; }
+  td:nth-child(4) { min-width: 10rem; }
+}
+
+/* Tabela de alterações excepcionais: seleção em massa e colunas de selos. */
+.col-marca { width: 2.2rem; text-align: center; }
+.linha-marcada { background: var(--superficie-2); }
+
+.col-alteracoes {
+  max-width: 24rem;
+  .selo { margin: 0 .15rem .15rem 0; }
+}
+
+.escolha-lado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+}
+
+/* Serviços que o posto do militar não prevê: recolhidos, só para consulta. */
+.demais-servicos {
+  margin-top: 0.6rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--borda);
+  border-radius: 4px;
+  background: var(--superficie-2);
+
+  summary { cursor: pointer; font-size: 0.84rem; }
+
+  .lista-de-fora {
+    margin: 0.4rem 0 0;
+    padding-left: 1.1rem;
+    font-size: 0.84rem;
+
+    li { margin-bottom: 0.15rem; }
+    span { margin-left: 0.35rem; }
+  }
+}
+
+/* Caixas de funcionalidade: o rótulo em cima e a explicação embaixo, com a
+   caixa de seleção alinhada à primeira linha e não ao meio do bloco. */
+.grade-permissoes { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.grade-permissoes .marcavel { align-items: flex-start; line-height: 1.3; }
+.grade-permissoes .marcavel input { margin-top: .15rem; }
+.grade-permissoes .minusculo { margin-top: .1rem; font-weight: 400; }
+
+/* Caixa de observação dentro de uma tela de lista. O tutorial já tinha a dela;
+   as páginas que usam esta folha vinham marcando `.destaque` sem estilo e o
+   texto saía solto no meio do formulário. */
+.destaque {
+  border-left: 3px solid var(--acento);
+  background: var(--acento-fraco);
+  padding: .6rem .8rem;
+  border-radius: 0 var(--raio-p) var(--raio-p) 0;
+  margin: .7rem 0;
+  font-size: .92rem;
+}
+.destaque.destaque-alerta {
+  border-left-color: #b91c1c;
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+
+/* Cartão de explicação no alto de uma tela de cadastro. */
+.aviso-cartao { padding: .8rem 1rem; border-left: 3px solid var(--acento); }
+
+/* Caixa de seleção dentro de célula de tabela: sem o limite ela estica até a
+   largura da coluna e a tabela fica com um campo gigante por linha. */
+.celula-escala { padding: .35rem .65rem; }
+.celula-escala select { max-width: 14rem; padding: .35rem .5rem; }
+
+/* Lista de quem está num serviço, na janela da Visualização geral. */
+.lista-escalados { list-style: none; margin: .2rem 0 .4rem; padding: 0; }
+.lista-escalados li {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .35rem .5rem;
+  border-bottom: 1px solid var(--borda);
+}
+.lista-escalados li:last-child { border-bottom: none; }
+.lista-escalados li.o-aberto { background: var(--acento-fraco); border-radius: var(--raio-p); }
+
+/* Caixas de mensagem (pendentes / lidas / resolvidas). Abas de verdade, não
+   filtros escondidos num seletor: a contagem de cada uma é a informação. */
+.caixas { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .9rem; }
+.caixas .caixa {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .45rem .85rem;
+  border: 1px solid var(--borda-forte);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto-suave);
+  font-weight: 600;
+  font-size: .9rem;
+  cursor: pointer;
+}
+.caixas .caixa:hover { background: var(--superficie-2); color: var(--texto); }
+.caixas .caixa.ativa {
+  background: var(--primaria);
+  border-color: var(--primaria);
+  color: var(--primaria-contraste);
+}
+.caixas .conta {
+  min-width: 1.3rem;
+  padding: 0 .35rem;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  color: var(--texto);
+  font-size: .75rem;
+  line-height: 1.3rem;
+  text-align: center;
+}
+.caixas .conta-alerta { background: var(--perigo); color: #fff; }
+.caixas .caixa.ativa .conta { background: rgba(255, 255, 255, .25); color: inherit; }
+
+/* Abas por espécie de pedido (troca simples / direta / personalizada). Ficam
+   acima das caixas, que continuam valendo dentro da personalizada. */
+.abas-tipo { margin-bottom: .6rem; }
+.abas-tipo .caixa { border-radius: var(--raio-p); }
+.margem-baixo { margin-bottom: .9rem; }
+
+/* Pedido de troca na caixa de solicitações: o que está esperando esta pessoa
+   ganha borda, porque é o único que ela precisa abrir. */
+.cartao.troca.destacada { border-color: var(--primaria); box-shadow: 0 0 0 1px var(--primaria); }

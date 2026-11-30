@@ -1,0 +1,171 @@
+/* A planilha de visão geral: muitas colunas estreitas, primeiras colunas e
+   cabeçalho fixos. A rolagem é da própria tabela, não da página. */
+.barra-mes {
+  align-items: center;
+
+  input[type='month'] { font-size: 0.84rem; padding: 0.2rem 0.4rem; }
+}
+
+.legenda-visao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin: 0 0 0.8rem;
+  font-size: 0.76rem;
+  color: var(--texto-fraco);
+
+  .amostra {
+    display: inline-block;
+    width: 0.8rem;
+    height: 0.8rem;
+    margin-right: 0.25rem;
+    border: 1px solid var(--borda);
+    vertical-align: -1px;
+  }
+}
+
+.am-servico { background: #2563eb; }
+.am-troca { background: #93c5fd; }
+.am-dispensa { background: #fde047; }
+.am-apresentacao { background: #4ade80; }
+.am-outra { background: #e2e8f0; }
+.am-proibido { background: repeating-linear-gradient(45deg, #fff, #fff 3px, #fca5a5 3px, #fca5a5 6px); }
+.am-vermelha { background: #fecaca; }
+
+.bloco-visao .cartao-cabeca { flex-wrap: wrap; gap: 0.4rem; }
+
+.rolavel-planilha {
+  overflow: auto;
+  max-height: 72vh;
+  border-top: 1px solid var(--borda);
+}
+
+.planilha {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.78rem;
+
+  th, td {
+    border-right: 1px solid var(--borda);
+    border-bottom: 1px solid var(--borda);
+    padding: 0.18rem 0.3rem;
+    white-space: nowrap;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--superficie-2);
+    font-weight: 700;
+    text-align: center;
+  }
+
+  /* As cinco primeiras colunas acompanham a rolagem horizontal. */
+  .fixa {
+    position: sticky;
+    z-index: 1;
+    background: var(--superficie);
+    text-align: left;
+  }
+  thead .fixa { z-index: 3; background: var(--superficie-2); }
+
+  .fixa-1 { left: 0; width: 4.2rem; }
+  .fixa-2 { left: 4.2rem; width: 10rem; }
+  .fixa-3 { left: 14.2rem; width: 6rem; }
+  .fixa-4 { left: 20.2rem; width: 2.8rem; text-align: center;
+            border-right: 2px solid var(--texto-fraco); }
+
+  .nome { font-weight: 600; }
+
+  .col-dia { width: 1.9rem; min-width: 1.9rem; text-align: center; }
+  .col-dia.dia-vermelho { color: var(--perigo); }
+
+  .cel {
+    width: 1.9rem;
+    min-width: 1.9rem;
+    text-align: center;
+    color: var(--texto-fraco);
+  }
+  .cel.editavel { cursor: pointer; }
+  .cel.editavel:hover { outline: 2px solid var(--primario); outline-offset: -2px; }
+
+  .dia-hoje { box-shadow: inset 0 0 0 1px var(--primario); }
+
+  .linha-total {
+    th, td { background: var(--superficie-2); font-weight: 700; }
+    .falta { color: var(--perigo); }
+  }
+}
+
+/* As cores das células. Pintura chapada, porque a planilha é lida de longe. */
+.cel-servico { background: #2563eb; color: #fff; font-weight: 700; }
+/* O "T" da troca: mesmo azul, tom claro. Quem olha de longe vê que há serviço
+   ali, e que a folga dele não é a que está sendo gasta. */
+.cel-troca { background: #93c5fd; color: #10335f; font-weight: 700; }
+.cel-dispensa { background: #fde047; color: #713f12; }
+.cel-apresentacao { background: #4ade80; color: #14532d; font-weight: 700; }
+.cel-outra { background: #e2e8f0; }
+.cel-proibido {
+  background: repeating-linear-gradient(45deg, transparent, transparent 3px, #fca5a5 3px, #fca5a5 6px);
+}
+.cel-nao-ocorre { background: var(--superficie-2); }
+/* Dia de escala vermelha, na célula que só mostra folga. Tom claro: o número
+   continua sendo o que se lê, a cor é só para achar a coluna. */
+.cel-vermelha { background: #fecaca; color: #7f1d1d; }
+
+.lapis { margin-left: 0.1rem; font-size: 0.7rem; opacity: 0.75; }
+
+/* Retirar da escala, de dentro da janela da célula. Recuado e com a borda do
+   acento para não se confundir com as ações da célula acima. */
+.painel-retirada {
+  margin: .6rem 0 .2rem;
+  padding: .7rem .9rem;
+  border-left: 3px solid var(--acento);
+  background: var(--acento-fraco);
+  border-radius: 0 var(--raio-p) var(--raio-p) 0;
+}
+.painel-retirada .campos { display: flex; flex-wrap: wrap; gap: .2rem .9rem; }
+.painel-retirada .campos .campo { flex: 1 1 10rem; margin-bottom: .5rem; }
+.painel-retirada input[type='date'], .painel-retirada input[type='number'] { max-width: 11rem; }
+
+/* O botão de retirar tem a cor de quem tira alguém da escala, mas não é
+   destrutivo: nada é apagado, o militar sai do período. */
+.btn-retirar {
+  border-color: #b45309;
+  color: #92400e;
+  background: #fffbeb;
+  font-weight: 600;
+}
+.btn-retirar:hover:not(:disabled) { background: #fef3c7; border-color: #92400e; }
+
+/* Lápis no cabeçalho do dia. Discreto até o mouse chegar na coluna: a coluna é
+   estreita e um ícone sempre aceso competiria com o número do dia. */
+.lapis-dia {
+  display: block;
+  width: 100%;
+  margin-top: .1rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--texto-fraco);
+  font-size: .72rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: .35;
+}
+.col-dia:hover .lapis-dia { opacity: 1; color: var(--primario); }
+.lapis-dia:focus-visible { opacity: 1; outline: 2px solid var(--acento); }
+
+/* Editor da coluna do dia: a lista pode ter dezenas de militares. */
+.modal-largo { max-width: 56rem; width: 100%; }
+.rolavel-editor { max-height: 55vh; overflow-y: auto; }
+.rolavel-editor .col-num { width: 6.5rem; text-align: center; }
+.rolavel-editor .col-num input { width: 5rem; text-align: center; margin: 0; padding: .3rem; }
+
+.campo-folga { width: 5.5rem; }
+.campo-escala { width: auto; min-width: 10rem; }
+
+/* Linha do editor do dia que não chegou ao número pedido: a explicação fica na
+   própria linha, porque em aviso solto ela passava batida. */
+.texto-perigo { color: var(--perigo); font-weight: 600; }

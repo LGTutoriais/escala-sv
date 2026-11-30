@@ -1,0 +1,83 @@
+<div class="entre cabecalho">
+  <div>
+    <h1>Tipo de escala</h1>
+    <p class="suave pequeno">
+      @if (ehAdmin()) {
+        Em que escala cada militar concorre. O sargenteante de cada companhia vê e edita apenas
+        os militares dela.
+      } @else {
+        Em que escala cada militar da sua companhia concorre.
+      }
+    </p>
+  </div>
+  <button class="btn btn-p" (click)="carregar()">Recarregar</button>
+</div>
+
+<div class="cartao aviso-cartao">
+  <p class="pequeno">
+    <strong>Escala corrida</strong> conta todos os serviços do militar numa conta só, qualquer
+    que seja o dia. <strong>Preta e vermelha</strong> separa: serviço em dia de expediente conta
+    na preta, serviço em dia sem expediente conta na vermelha, e uma não mexe na outra.
+    <strong>Segue o serviço</strong> usa o sistema configurado na função — é o padrão.
+  </p>
+  <p class="pequeno">
+    Mudar aqui <strong>não zera nem transfere folga</strong>: as três contagens do militar
+    continuam onde estão. O que muda é qual delas passa a ser consultada quando ele disputa uma
+    vaga, e qual o serviço dele zera de agora em diante.
+  </p>
+</div>
+
+@if (carregando()) {
+  <div class="cartao carregando">Carregando…</div>
+} @else if (!militares().length) {
+  <div class="cartao vazio">
+    @if (ehAdmin()) {
+      Nenhum militar ativo no efetivo.
+    } @else {
+      Nenhum militar na sua companhia. Se isso está errado, peça ao gerente da escala para
+      conferir as companhias do seu usuário.
+    }
+  </div>
+} @else {
+  <div class="cartao">
+    <div class="campo">
+      <label for="f">Procurar</label>
+      <input id="f" type="text" placeholder="nome, posto, companhia…"
+             [ngModel]="filtro()" (ngModelChange)="filtro.set($event)" />
+    </div>
+    <p class="pequeno suave">
+      {{ militares().length }} militar(es) · {{ resumo().corrida }} em corrida ·
+      {{ resumo().pretaVermelha }} em preta/vermelha ·
+      {{ resumo().doServico }} seguindo o serviço
+      @if (companhias().length > 1) { · {{ companhias().length }} companhias }
+    </p>
+
+    <div class="rolavel">
+      <table>
+        <thead>
+          <tr><th>Posto</th><th>Nome de guerra</th><th>Companhia</th><th>Concorre em</th></tr>
+        </thead>
+        <tbody>
+          @for (m of visiveis(); track m.id) {
+            <tr>
+              <td class="mono">{{ m.postoAbrev }}</td>
+              <td><strong>{{ m.nomeGuerra }}</strong></td>
+              <td class="minusculo">{{ m.companhia || '—' }}</td>
+              <td class="celula-escala">
+                <select [ngModel]="m.sistemaEscala ?? ''"
+                        [disabled]="salvando() === m.id"
+                        (ngModelChange)="definir(m, $event)">
+                  <option value="">Segue o serviço</option>
+                  <option value="PRETA_VERMELHA">Preta e vermelha</option>
+                  <option value="CORRIDA">Escala corrida</option>
+                </select>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4" class="vazio">Nenhum militar com esse termo.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}

@@ -1,0 +1,667 @@
+<div class="entre cabecalho">
+  <div>
+    <h1>Efetivo</h1>
+    <p class="suave pequeno">
+      Arraste dentro de cada posto para definir a antiguidade: o primeiro é o mais antigo.
+    </p>
+  </div>
+  <div class="linha">
+    <button class="btn" (click)="abrirFolgasEmLote()">Folga inicial em lote</button>
+    <button class="btn" (click)="abrirImportacao()">Importar CSV</button>
+    <button class="btn btn-primario" (click)="novo()">Novo militar</button>
+  </div>
+</div>
+
+@if (!carregando() && semFolgaInicial() > 0) {
+  <div class="aviso aviso-atencao">
+    <strong>{{ semFolgaInicial() }} militar(es) ainda sem data de início de contagem.</strong>
+    Enquanto estiverem assim, o sistema os trata como se nunca tivessem tirado serviço e eles
+    entram antes de todo mundo. Use <strong>Folga inicial em lote</strong> para informar quando
+    cada um zerou a escala pela última vez.
+  </div>
+}
+
+<div class="filtros">
+  <div class="campo crescer">
+    <label for="filtro">Procurar</label>
+    <input id="filtro" type="text" placeholder="nome de guerra, companhia…"
+           [ngModel]="filtro()" (ngModelChange)="filtro.set($event)" />
+  </div>
+</div>
+
+<!-- Duas caixas: quem está na escala e quem já saiu. O histórico fica
+     consultável e reversível, sem poluir a lista de quem escala. -->
+<nav class="caixas abas-tipo">
+  <button class="caixa" [class.ativa]="aba() === 'ATUAIS'" (click)="aba.set('ATUAIS')">
+    No efetivo
+  </button>
+  <button class="caixa" [class.ativa]="aba() === 'ANTIGOS'" (click)="aba.set('ANTIGOS')">
+    Antigos militares
+    @if (antigos().length) { <span class="conta">{{ antigos().length }}</span> }
+  </button>
+</nav>
+
+@if (carregando()) {
+  <div class="cartao carregando">Carregando…</div>
+} @else if (aba() === 'ANTIGOS') {
+  <section class="cartao">
+    <div class="cartao-corpo">
+      <p class="suave pequeno">
+        Militares que saíram da escala. O que eles tiraram antes de sair continua valendo como
+        histórico — é dele que sai a folga dos outros. Para trazer alguém de volta, escolha o
+        dia a partir do qual ele volta a concorrer.
+      </p>
+      <div class="lista">
+        @for (m of antigos(); track m.id) {
+          <div class="linha-lista">
+            <span class="mono">{{ m.posto?.abreviacao }}</span>
+            <span class="crescer dados-militar">
+              <strong>{{ m.nomeGuerra }}</strong>
+              @if (m.companhia) { <span class="suave pequeno">{{ m.companhia }}</span> }
+              <span class="selo selo-perigo">saiu em {{ dataBr(m.dataSaida) }}</span>
+              @if (m.observacao) {
+                <span class="minusculo fraco bloco">{{ m.observacao }}</span>
+              }
+            </span>
+            <button class="btn btn-p btn-primario" (click)="abrirRetorno(m)">
+              Trazer de volta
+            </button>
+            <button class="btn btn-p btn-sutil" (click)="remover(m)"
+                    title="Só funciona para quem não tem serviço nenhum no histórico">
+              Apagar do cadastro
+            </button>
+          </div>
+        } @empty {
+          <div class="vazio">Nenhum militar fora da escala.</div>
+        }
+      </div>
+    </div>
+  </section>
+} @else {
+  @for (grupo of grupos(); track grupo.posto.id) {
+    <section class="cartao grupo">
+      <div class="grupo-cabeca">
+        <strong>{{ grupo.posto.nome }}</strong>
+        <span class="suave pequeno">{{ grupo.militares.length }} militar(es)</span>
+      </div>
+      <div class="lista" cdkDropList (cdkDropListDropped)="aoSoltar(grupo.posto.id, $event)">
+        @for (m of grupo.militares; track m.id) {
+          <div class="item-arrastavel linha-lista" cdkDrag>
+            <span class="puxador" cdkDragHandle aria-label="Arrastar">⠿</span>
+            <span class="posicao mono">{{ m.ordemAntiguidade }}º</span>
+            <span class="crescer dados-militar">
+              <strong>{{ m.nomeGuerra }}</strong>
+              @if (m.companhia) { <span class="suave pequeno">{{ m.companhia }}</span> }
+              @if (m.habilitadoMotorista) { <span class="selo selo-ok">habilitado</span> }
+              @if (m.dataSaida) {
+                <span class="selo selo-perigo" [title]="'Fora da escala a partir de ' + dataBr(m.dataSaida)">
+                  saiu em {{ dataBr(m.dataSaida) }}
+                </span>
+              } @else if (!m.ativo) { <span class="selo selo-aviso">inativo</span> }
+              @if (bloqueiosDe(m); as b) { <span class="minusculo fraco bloco">{{ b }}</span> }
+            </span>
+            @if (m.folgas; as f) {
+              <span class="folgas-linha minusculo">
+                <span class="selo selo-preta" title="Folga na escala preta">P {{ folgaCurta(f.PRETA.dias) }}</span>
+                <span class="selo selo-vermelha" title="Folga na escala vermelha">V {{ folgaCurta(f.VERMELHA.dias) }}</span>
+              </span>
+            }
+            <div class="acoes-linha">
+              @if (podeMexer(m)) {
+                <button class="btn btn-p" (click)="editar(m)">Editar</button>
+              }
+              <!-- Promoção e saída da OM são do gerente: mexem na escala de
+                   todas as companhias e na folga, e o sargenteante pede pela
+                   aba de solicitações. -->
+              @if (auth.ehAdmin()) {
+                <button class="btn btn-p" (click)="abrirPromocao(m)"
+                        title="Nova graduação a partir de um dia: ele sai da escala antiga e entra na nova com a maior folga">
+                  Promover
+                </button>
+                @if (m.dataSaida) {
+                  <button class="btn btn-p" (click)="abrirRetorno(m)">Trazer de volta</button>
+                } @else {
+                  <!-- Um botão só: remover da escala É marcar a partir de quando
+                       ele sai. O "Remover" de antes apagava o cadastro e só
+                       funcionava para quem não tinha histórico — virou
+                       "Apagar do cadastro", na aba de antigos militares. -->
+                  <button class="btn btn-p btn-sutil" (click)="abrirSaida(m)">
+                    Remover da Escala
+                  </button>
+                }
+              }
+              @if (!podeMexer(m)) {
+                <span class="minusculo fraco" title="Soldados da sua companhia são os que você altera; o resto é do gerente da escala">
+                  do gerente
+                </span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  } @empty {
+    <div class="cartao vazio">
+      Nenhum militar cadastrado. Use <strong>Importar CSV</strong> ou <strong>Novo militar</strong>.
+    </div>
+  }
+}
+
+@if (editando(); as r) {
+  <div class="cortina" (click)="editando.set(null)">
+    <div class="modal largo" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>{{ r.id ? 'Editar militar' : 'Novo militar' }}</h2>
+        <button class="btn btn-sutil" (click)="editando.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <div class="campos">
+          <div class="campo">
+            <label for="ng">Nome de guerra</label>
+            <input id="ng" type="text" [ngModel]="r.nomeGuerra" (ngModelChange)="mudar('nomeGuerra', $event)" />
+          </div>
+          <div class="campo">
+            <label for="posto">Posto / graduação</label>
+            <select id="posto" [ngModel]="r.postoId" (ngModelChange)="mudar('postoId', $event)">
+              @for (p of postosDisponiveis(); track p.id) {
+                <option [value]="p.id">{{ p.nome }}{{ p.ativo ? '' : ' (inativo)' }}</option>
+              }
+            </select>
+          </div>
+          <div class="campo">
+            <label for="cia">Companhia</label>
+            <select id="cia" [ngModel]="r.companhia" (ngModelChange)="mudar('companhia', $event)">
+              <option value="">— sem companhia —</option>
+              @for (c of companhias(); track c) {
+                <option [value]="c">{{ c }}</option>
+              }
+            </select>
+            @if (!companhias().length) {
+              <p class="ajuda">
+                Nenhuma companhia cadastrada ainda — cadastre em
+                <a routerLink="/companhias">Companhias</a>.
+              </p>
+            }
+          </div>
+          <div class="campo">
+            <label for="nc">Nome completo</label>
+            <input id="nc" type="text" [ngModel]="r.nomeCompleto" (ngModelChange)="mudar('nomeCompleto', $event)" />
+          </div>
+        </div>
+
+        <h3 class="secao-titulo">Início da contagem de folga</h3>
+        <p class="pequeno suave">
+          Informe o dia em que o militar zerou cada escala. A partir daí o sistema conta sozinho,
+          usando sempre a data do último serviço prestado.
+        </p>
+        <div class="campos">
+          <div class="campo">
+            <label for="zp">Zerou a escala preta em</label>
+            <input id="zp" type="date" [ngModel]="r.dataZeroPreta" (ngModelChange)="mudar('dataZeroPreta', $event)" />
+            <p class="ajuda">
+              ou informe a folga de hoje:
+              <input class="mini" type="number" min="0" placeholder="dias"
+                     (change)="folgaParaData($any($event.target).value, 'dataZeroPreta')" />
+            </p>
+          </div>
+          <div class="campo">
+            <label for="zv">Zerou a escala vermelha em</label>
+            <input id="zv" type="date" [ngModel]="r.dataZeroVermelha" (ngModelChange)="mudar('dataZeroVermelha', $event)" />
+            <p class="ajuda">
+              ou informe a folga de hoje:
+              <input class="mini" type="number" min="0" placeholder="dias"
+                     (change)="folgaParaData($any($event.target).value, 'dataZeroVermelha')" />
+            </p>
+          </div>
+          <div class="campo">
+            <label for="zc">Zerou a escala corrida em</label>
+            <input id="zc" type="date" [ngModel]="r.dataZeroCorrida" (ngModelChange)="mudar('dataZeroCorrida', $event)" />
+            <p class="ajuda">Deixe vazio se ele não tira serviço de escala corrida.</p>
+          </div>
+        </div>
+
+        <h3 class="secao-titulo">Serviços a que concorre</h3>
+        <div class="linha acoes-marcar">
+          <button class="btn btn-p" (click)="marcarTodasFuncoes(true)">Marcar todos</button>
+          <button class="btn btn-p" (click)="marcarTodasFuncoes(false)">Desmarcar todos</button>
+          <span class="minusculo fraco">
+            Só os serviços do posto dele. Desmarque o que este militar
+            <strong>em particular</strong> não deve pegar.
+          </span>
+        </div>
+        @if (funcoesDoGrupo().length) {
+          <div class="grade-funcoes">
+            @for (f of funcoesDoGrupo(); track f.id) {
+              <label class="marcavel">
+                <input type="checkbox" [ngModel]="r.concorre[f.id]"
+                       (ngModelChange)="alternarFuncao(f.id, $event)" />
+                {{ f.nome }}
+                @if (f.exigeHabilitacao) { <span class="selo selo-aviso">habilitação</span> }
+              </label>
+            }
+          </div>
+        } @else {
+          <p class="minusculo aviso-vaga">
+            Nenhum serviço prevê este posto. Defina os postos da vaga em
+            <em>Funções de serviço → Vagas</em>.
+          </p>
+        }
+
+        @if (funcoesDeFora().length) {
+          <details class="demais-servicos">
+            <summary>
+              {{ funcoesDeFora().length }} serviço(s) que o posto dele não prevê
+            </summary>
+            <p class="minusculo fraco">
+              Quem decide isso é a vaga do serviço, não o militar. Para ele tirar um destes
+              por um período — falta de efetivo, por exemplo — use
+              <a routerLink="/alteracoes">Alterações excepcionais</a>, que tem prazo e não
+              mexe na regra da vaga.
+            </p>
+            <ul class="lista-de-fora">
+              @for (f of funcoesDeFora(); track f.id) {
+                <li>
+                  {{ f.nome }}
+                  <span class="minusculo fraco">{{ descricaoDeFora(f) }}</span>
+                </li>
+              }
+            </ul>
+          </details>
+        }
+
+        <h3 class="secao-titulo">Outros</h3>
+        <label class="marcavel">
+          <input type="checkbox" [ngModel]="r.habilitadoMotorista" (ngModelChange)="mudar('habilitadoMotorista', $event)" />
+          Habilitado para dirigir
+        </label>
+        <label class="marcavel espaco">
+          <input type="checkbox" [ngModel]="r.ativo" (ngModelChange)="mudar('ativo', $event)" />
+          Militar ativo (entra na escala)
+        </label>
+        <div class="campo espaco">
+          <label for="obs">Observação</label>
+          <input id="obs" type="text" [ngModel]="r.observacao" (ngModelChange)="mudar('observacao', $event)" />
+        </div>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="editando.set(null)">Cancelar</button>
+        <button class="btn btn-primario" (click)="salvar()">Salvar</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (importando()) {
+  <div class="cortina" (click)="importando.set(false)">
+    <div class="modal largo" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>Importar efetivo de CSV</h2>
+        <button class="btn btn-sutil" (click)="importando.set(false)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <p class="pequeno suave">
+          O arquivo precisa ter as colunas <strong>Posto/Graduação</strong>,
+          <strong>Nome de Guerra</strong> e <strong>Companhia</strong>.
+          Aceita vírgula ou ponto e vírgula como separador.
+        </p>
+        <div class="linha acoes-modelo">
+          <button class="btn btn-primario" (click)="baixarModelo()">Baixar modelo.csv</button>
+          <span class="minusculo fraco">
+            Já vem com o cabeçalho certo e linhas de exemplo para você substituir.
+          </span>
+        </div>
+
+        <div class="aviso aviso-info pequeno">
+          Um posto que ainda não existe na hierarquia faz a linha ser recusada — cadastre o posto
+          em “Postos e graduações” e importe de novo. Em militares já cadastrados, a importação
+          atualiza a companhia e <em>preenche</em> datas de folga que estejam em branco, mas nunca
+          sobrescreve o que você já informou. Antiguidade e habilitação nunca são tocadas.
+        </div>
+
+        <details class="postos-aceitos">
+          <summary class="pequeno">Colunas opcionais de início da contagem de folga</summary>
+          <p class="minusculo fraco">
+            Além das três obrigatórias, o arquivo aceita <strong>Última Escala Preta</strong>,
+            <strong>Última Escala Vermelha</strong> e <strong>Última Escala Corrida</strong>:
+            o dia em que o militar zerou cada escala pela última vez. Assim ninguém precisa
+            começar do zero. Aceita 31/12/2026 ou 2026-12-31; célula vazia é ignorada.
+          </p>
+        </details>
+
+        <details class="postos-aceitos">
+          <summary class="pequeno">Nomes de posto aceitos nesta instalação</summary>
+          <p class="minusculo fraco">{{ nomesDePosto() }}</p>
+          <p class="minusculo fraco">
+            A abreviação também funciona, e acentuação e maiúsculas não importam:
+            “3º Sgt”, “3o sgt” e “3º Sargento” são a mesma coisa.
+          </p>
+        </details>
+
+        <div class="campo">
+          <label for="arquivo">Arquivo .csv</label>
+          <input id="arquivo" type="file" accept=".csv,text/csv" (change)="escolherArquivo($event)" />
+          @if (nomeArquivo()) { <p class="ajuda">{{ nomeArquivo() }}</p> }
+        </div>
+
+        @if (relatorio(); as rel) {
+          <div class="linha resumo-import">
+            <span class="selo selo-ok">{{ rel.resumo.novos }} novo(s)</span>
+            <span class="selo selo-preta">{{ rel.resumo.atualizados }} atualizado(s)</span>
+            @if (rel.resumo.recusados) {
+              <span class="selo selo-perigo">{{ rel.resumo.recusados }} recusado(s)</span>
+            }
+            @if (rel.resumo.temColunasDeFolga) {
+              <span class="selo selo-corrida">{{ rel.resumo.comFolga }} com folga inicial</span>
+            }
+          </div>
+          @if (!rel.resumo.temColunasDeFolga) {
+            <p class="minusculo fraco">
+              O arquivo não traz as colunas de início de contagem — todos entrarão como se nunca
+              tivessem tirado serviço. Dá para ajustar depois em “Folga inicial em lote”.
+            </p>
+          }
+          <div class="rolavel tabela-import">
+            <table>
+              <thead>
+                <tr>
+                  <th>Linha</th><th>Posto</th><th>Nome</th><th>Companhia</th>
+                  @if (rel.resumo.temColunasDeFolga) { <th>Última preta</th><th>Última vermelha</th> }
+                  <th>Situação</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of rel.linhas; track l.linha) {
+                  <tr [class.recusada]="l.situacao === 'ERRO'">
+                    <td class="mono">{{ l.linha }}</td>
+                    <td>{{ l.posto }}</td>
+                    <td>{{ l.nomeGuerra }}</td>
+                    <td>{{ l.companhia }}</td>
+                    @if (rel.resumo.temColunasDeFolga) {
+                      <td class="mono minusculo">{{ dataBr(l.dataZeroPreta) }}</td>
+                      <td class="mono minusculo">{{ dataBr(l.dataZeroVermelha) }}</td>
+                    }
+                    <td>
+                      @if (l.situacao === 'ERRO') {
+                        <span class="selo selo-perigo">recusada</span>
+                        <span class="minusculo bloco">{{ l.erro }}</span>
+                      } @else if (l.situacao === 'NOVO') {
+                        <span class="selo selo-ok">novo</span>
+                      } @else {
+                        <span class="selo selo-preta">atualiza</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="importando.set(false)">Cancelar</button>
+        <button class="btn btn-primario" (click)="confirmarImportacao()"
+                [disabled]="!relatorio() || (relatorio()!.resumo.novos + relatorio()!.resumo.atualizados) === 0">
+          Confirmar importação
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (folgasEmLote()) {
+  <div class="cortina" (click)="folgasEmLote.set(false)">
+    <div class="modal largo" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>Folga inicial em lote</h2>
+        <button class="btn btn-sutil" (click)="folgasEmLote.set(false)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <p class="pequeno suave">
+          Informe quando os militares selecionados zeraram cada escala pela última vez. A partir
+          dessa data o sistema conta sozinho. Só as escalas marcadas abaixo são alteradas.
+        </p>
+
+        <div class="campos filtros-concorrentes">
+          <div class="campo">
+            <label for="bl">Procurar</label>
+            <input id="bl" type="text" placeholder="nome, posto, companhia…"
+                   [ngModel]="buscaLote()" (ngModelChange)="buscaLote.set($event)" autocomplete="off" />
+          </div>
+          <div class="campo">
+            <label for="pl">Posto</label>
+            <select id="pl" [ngModel]="filtroPostoLote()" (ngModelChange)="filtroPostoLote.set($event)">
+              <option value="todos">Todos</option>
+              @for (p of postos(); track p.id) { <option [ngValue]="p.id">{{ p.nome }}</option> }
+            </select>
+          </div>
+          <div class="campo">
+            <label for="cl">Companhia</label>
+            <select id="cl" [ngModel]="filtroCiaLote()" (ngModelChange)="filtroCiaLote.set($event)">
+              <option value="todas">Todas</option>
+              @for (c of companhias(); track c) { <option [ngValue]="c">{{ c }}</option> }
+            </select>
+          </div>
+        </div>
+
+        <div class="linha entre acoes-selecao">
+          <span class="pequeno"><strong>{{ totalSelecionado() }}</strong> militar(es) selecionado(s)</span>
+          <span class="linha">
+            <button class="btn btn-p" (click)="marcarSemFolga()">Marcar só os sem data</button>
+            <button class="btn btn-p" (click)="marcarListados(true)">Marcar os listados</button>
+            <button class="btn btn-p btn-sutil" (click)="marcarListados(false)">Desmarcar</button>
+          </span>
+        </div>
+
+        <div class="lista-selecao">
+          @for (m of militaresDoLote(); track m.id) {
+            <label class="marcavel linha-selecao">
+              <input type="checkbox" [ngModel]="!!selecionados()[m.id]"
+                     (ngModelChange)="alternarSelecionado(m.id, $event)" />
+              <span class="posto-sel">{{ m.posto?.abreviacao }}</span>
+              <span class="crescer">{{ m.nomeGuerra }}</span>
+              @if (m.folgas) {
+                <span class="minusculo fraco">
+                  P {{ folgaCurta(m.folgas.PRETA.dias) }} · V {{ folgaCurta(m.folgas.VERMELHA.dias) }}
+                </span>
+              }
+              <span class="minusculo fraco">{{ m.companhia }}</span>
+            </label>
+          } @empty {
+            <p class="vazio">Nenhum militar com esses filtros.</p>
+          }
+        </div>
+
+        <h3 class="secao-titulo">Último dia de serviço em cada escala</h3>
+        <div class="campos">
+          <div class="campo">
+            <label class="marcavel">
+              <input type="checkbox" [ngModel]="loteCampos().aplicarPreta"
+                     (ngModelChange)="mudarLote('aplicarPreta', $event)" />
+              Escala preta
+            </label>
+            <input type="date" [disabled]="!loteCampos().aplicarPreta"
+                   [ngModel]="loteCampos().dataZeroPreta"
+                   (ngModelChange)="mudarLote('dataZeroPreta', $event)" />
+          </div>
+          <div class="campo">
+            <label class="marcavel">
+              <input type="checkbox" [ngModel]="loteCampos().aplicarVermelha"
+                     (ngModelChange)="mudarLote('aplicarVermelha', $event)" />
+              Escala vermelha
+            </label>
+            <input type="date" [disabled]="!loteCampos().aplicarVermelha"
+                   [ngModel]="loteCampos().dataZeroVermelha"
+                   (ngModelChange)="mudarLote('dataZeroVermelha', $event)" />
+          </div>
+          <div class="campo">
+            <label class="marcavel">
+              <input type="checkbox" [ngModel]="loteCampos().aplicarCorrida"
+                     (ngModelChange)="mudarLote('aplicarCorrida', $event)" />
+              Escala corrida
+            </label>
+            <input type="date" [disabled]="!loteCampos().aplicarCorrida"
+                   [ngModel]="loteCampos().dataZeroCorrida"
+                   (ngModelChange)="mudarLote('dataZeroCorrida', $event)" />
+          </div>
+        </div>
+        <p class="ajuda">
+          Deixar a data em branco com a escala marcada <strong>limpa</strong> a data: o militar
+          volta a ser tratado como quem nunca tirou serviço naquela escala.
+        </p>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="folgasEmLote.set(false)">Cancelar</button>
+        <button class="btn btn-primario" (click)="salvarFolgasEmLote()">
+          Aplicar a {{ totalSelecionado() }} militar(es)
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (saindo(); as s) {
+  <div class="cortina" (click)="saindo.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>Remover {{ s.militar.nomeGuerra }} da escala</h2>
+        <button class="btn btn-sutil" (click)="saindo.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <div class="aviso aviso-info pequeno">
+          Transferência, desligamento ou curso longo. O histórico de serviços dele
+          <strong>não é apagado</strong> — é ele que sustenta a contagem de folga dos demais, e
+          o que ele tirou antes de sair continua valendo sem virar aviso na conferência. Ele
+          apenas deixa de ser escalado a partir do dia informado, e passa para a aba
+          <strong>Antigos militares</strong>, de onde dá para trazê-lo de volta.
+        </div>
+
+        <div class="campo">
+          <label for="ds">A partir de que dia ele sai da escala</label>
+          <input id="ds" type="date" [ngModel]="s.dataSaida"
+                 (ngModelChange)="mudarSaida('dataSaida', $event)" />
+          <p class="ajuda">
+            Os serviços dele antes dessa data continuam valendo, na escala e no histórico.
+          </p>
+        </div>
+
+        <label class="marcavel">
+          <input type="checkbox" [ngModel]="s.limparFuturos"
+                 (ngModelChange)="mudarSaida('limparFuturos', $event)" />
+          Liberar os serviços dele a partir dessa data
+        </label>
+        <p class="ajuda">
+          Recomendado: abre as vagas para a próxima geração preencher com outra pessoa.
+          Trocas em que ele é o titular só perdem o vínculo — o militar que ia tirar o
+          serviço continua escalado.
+        </p>
+
+        <div class="campo espaco">
+          <label for="mt">Motivo (fica na observação dele)</label>
+          <input id="mt" type="text" maxlength="255" placeholder="Transferido para o 1º B Com"
+                 [ngModel]="s.motivo" (ngModelChange)="mudarSaida('motivo', $event)" />
+        </div>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="saindo.set(null)">Cancelar</button>
+        <button class="btn btn-primario" (click)="confirmarSaida()">Remover da escala</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Promoção: graduação nova a partir de um dia. -->
+@if (promovendo(); as p) {
+  <div class="cortina" (click)="promovendo.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>Promover {{ p.militar.posto?.abreviacao }} {{ p.militar.nomeGuerra }}</h2>
+        <button class="btn btn-sutil" (click)="promovendo.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <p class="ajuda">
+          A partir do dia escolhido ele <strong>sai da escala da graduação antiga</strong> — o
+          que estava lançado dali para frente é apagado — e passa a concorrer na nova, como o
+          <strong>mais moderno</strong> dela. O histórico dele não é tocado.
+        </p>
+        <div class="campos">
+          <div class="campo">
+            <label for="prom-posto">Nova graduação</label>
+            <select id="prom-posto" [ngModel]="p.postoId"
+                    (ngModelChange)="mudarPromocao('postoId', $event)">
+              <option [ngValue]="null">— escolha —</option>
+              @for (po of postosParaPromover(); track po.id) {
+                <option [ngValue]="po.id">
+                  {{ po.nome }} ({{ po.abreviacao }})
+                  @if (po.id === p.militar.postoId) { — atual, só recomeça a folga }
+                </option>
+              }
+            </select>
+          </div>
+          <div class="campo">
+            <label for="prom-data">A partir de</label>
+            <input id="prom-data" type="date" [ngModel]="p.data"
+                   (ngModelChange)="mudarPromocao('data', $event)" />
+            <p class="ajuda">
+              Data do boletim. Se for anterior a hoje, o cadastro muda igual, mas a escala só é
+              refeita de hoje para frente — o passado é o histórico de folga de todos.
+            </p>
+          </div>
+        </div>
+        <label class="marcavel">
+          <input type="checkbox" [ngModel]="p.resetarFolga"
+                 (ngModelChange)="mudarPromocao('resetarFolga', $event)" />
+          Resetar a folga
+        </label>
+        <p class="ajuda">
+          Marcado, ele entra na graduação nova com <strong>900 dias de folga</strong> na preta e
+          na vermelha — número alto de propósito, para ficar à frente de todos — e o serviço que
+          tirou no posto antigo <strong>deixa de contar</strong> para a folga dele. O intervalo
+          mínimo continua valendo: se tirou serviço ontem, ele espera os dias livres.
+          Desmarcado, a folga dele fica exatamente como está.
+        </p>
+
+        <div class="campo">
+          <label for="prom-obs">Observação (opcional)</label>
+          <input id="prom-obs" type="text" maxlength="255" placeholder="Ex.: BI nº 230"
+                 [ngModel]="p.observacao" (ngModelChange)="mudarPromocao('observacao', $event)" />
+        </div>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="promovendo.set(null)">Cancelar</button>
+        <button class="btn btn-primario" (click)="confirmarPromocao()">Promover</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Trazer de volta: a partir de que dia ele volta a concorrer. -->
+@if (retornando(); as r) {
+  <div class="cortina" (click)="retornando.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>Trazer {{ r.militar.nomeGuerra }} de volta</h2>
+        <button class="btn btn-sutil" (click)="retornando.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <div class="campo">
+          <label for="ret-data">Volta a concorrer em</label>
+          <input id="ret-data" type="date" [ngModel]="r.data"
+                 (ngModelChange)="mudarRetorno('data', $event)" />
+          <p class="ajuda">
+            Até esse dia ele fica lançado como fora da escala, e a partir dele volta a entrar
+            na geração com a folga que já tinha.
+          </p>
+        </div>
+        <div class="campo">
+          <label for="ret-motivo">Motivo (opcional)</label>
+          <input id="ret-motivo" type="text" maxlength="255" placeholder="Ex.: fim do curso"
+                 [ngModel]="r.motivo" (ngModelChange)="mudarRetorno('motivo', $event)" />
+        </div>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="retornando.set(null)">Cancelar</button>
+        <button class="btn btn-primario" (click)="confirmarRetorno()">Trazer de volta</button>
+      </div>
+    </div>
+  </div>
+}

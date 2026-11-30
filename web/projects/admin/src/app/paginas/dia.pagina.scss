@@ -1,0 +1,136 @@
+.cabecalho { margin-bottom: 1.1rem; align-items: flex-end; }
+.cabecalho h1 { margin-bottom: .15rem; }
+.seletor-data { width: auto; }
+
+.faixa-dia {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .75rem 1.1rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.faixa-dia.vermelho { border-color: var(--vermelha-borda); background: var(--vermelha-fundo); }
+.data-grande { font-size: 1.1rem; }
+
+.funcao { margin-bottom: .9rem; }
+.funcao.bloqueada { opacity: .72; }
+
+.grupo-posto { margin-bottom: 1rem; }
+.grupo-posto:last-child { margin-bottom: 0; }
+.grupo-posto.alheio { opacity: .62; }
+.cabeca-posto {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  flex-wrap: wrap;
+  padding: .3rem 0 .45rem;
+  border-bottom: 1px solid var(--borda);
+  margin-bottom: .5rem;
+}
+
+.linha-lancamento {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .25rem 0;
+  flex-wrap: wrap;
+}
+.campo-principal { flex: 1 1 300px; min-width: 240px; }
+.linha-lancamento.modo-texto .campo-principal {
+  font-style: italic;
+  border-style: dashed;
+  background: var(--superficie-2);
+}
+.escolha-troca { flex: 0 1 230px; font-size: .85rem; }
+
+/* Botão de rendição: cor própria, âmbar, porque é uma ação de exceção — não é
+   o caminho normal de preencher a vaga, mas precisa ser achado sem procurar.
+   Com rendição lançada ele fica cheio, para o estado se ler de longe. */
+.btn-rendicao {
+  border-color: #d97706;
+  color: #b45309;
+  background: #fffbeb;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.btn-rendicao:hover:not(:disabled) { background: #fef3c7; border-color: #b45309; }
+.btn-rendicao.ativa {
+  background: #d97706;
+  border-color: #d97706;
+  color: #fff;
+}
+.btn-rendicao.ativa:hover:not(:disabled) { background: #b45309; border-color: #b45309; }
+
+/* Painel da rendição: abre embaixo da linha, porque a decisão é sobre aquela
+   vaga e precisa das duas informações juntas — quem assumiu e de quem é a
+   folga. Recuado para não se confundir com outra vaga. */
+.painel-rendicao {
+  margin: .4rem 0 .6rem 1.2rem;
+  padding: .6rem .8rem;
+  border-left: 3px solid var(--acento);
+  background: var(--acento-fraco);
+  border-radius: 0 var(--raio-p) var(--raio-p) 0;
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  align-items: flex-start;
+}
+.painel-rendicao seletor-busca { width: min(100%, 22rem); }
+.escolha-folga { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1rem; }
+.sinais { display: inline-flex; align-items: center; gap: .3rem; }
+.zera { font-size: .82rem; white-space: nowrap; color: var(--texto-suave); }
+.sem-vaga { padding: .3rem 0; }
+option.dispensado { color: var(--vermelha); }
+
+.nota-troca {
+  margin: -.1rem 0 .45rem;
+  padding: .3rem .55rem;
+  border-left: 3px solid var(--acento);
+  background: var(--acento-fraco);
+  border-radius: 0 var(--raio-p) var(--raio-p) 0;
+  color: var(--texto-suave);
+}
+.ajuda-dia, .sem-vagas { margin-bottom: 1rem; }
+.sem-vagas summary {
+  padding: .7rem 1.1rem;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: .92rem;
+  color: var(--texto-suave);
+}
+.sem-vagas summary:hover { color: var(--texto); }
+.sem-vagas .cartao-corpo { padding-top: 0; }
+.lista-sem-vaga { margin: 0; padding-left: 1.1rem; columns: 2; column-gap: 2rem; }
+.lista-sem-vaga li { margin-bottom: .3rem; font-size: .9rem; break-inside: avoid; }
+@media (max-width: 700px) { .lista-sem-vaga { columns: 1; } }
+.ajuda-dia summary {
+  padding: .7rem 1.1rem;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: .92rem;
+  color: var(--texto-suave);
+}
+.ajuda-dia summary:hover { color: var(--texto); }
+.ajuda-dia .cartao-corpo { padding-top: 0; }
+.ajuda-dia p { font-size: .9rem; }
+.ajuda-dia p:last-child { margin-bottom: 0; }
+
+@media (max-width: 760px) {
+  .campo-principal { flex-basis: 100%; min-width: 0; }
+  .escolha-troca { flex-basis: 100%; }
+}
+
+
+/* Nome de quem está de serviço: leitura, no mesmo lugar onde antes havia o
+   seletor, para a linha não mudar de forma. */
+.nome-escalado {
+  display: flex;
+  align-items: center;
+  min-height: 2.1rem;
+  padding: .25rem .1rem;
+}
+.vaga-aberta { color: var(--texto-fraco); font-style: italic; }

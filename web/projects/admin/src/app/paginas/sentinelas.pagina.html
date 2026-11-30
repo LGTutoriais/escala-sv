@@ -1,0 +1,197 @@
+<div class="entre cabecalho">
+  <div>
+    <h1>Sentinelas e Plantões</h1>
+    <p class="suave pequeno">
+      Quantos militares de cada companhia entram <strong>em cada dia</strong>. A cota é do dia:
+      escolha a semana, digite o número de cada companhia e salve.
+    </p>
+  </div>
+  <div class="acoes-linha">
+    <!-- A escolha é gravada nos parâmetros do sistema, então quem não tem
+           Parâmetros liberado não a vê: o botão daria recusa do servidor. -->
+      @if (auth.pode('PARAMETROS')) {
+        <button class="btn btn-p btn-sutil" (click)="abrirEscolha()">Serviços desta tela</button>
+      }
+    <button class="btn btn-primario" [disabled]="!temMudanca() || salvando()" (click)="salvar()">
+      {{ salvando() ? 'Salvando…' : 'Salvar a semana' }}
+    </button>
+  </div>
+</div>
+
+<div class="cartao aviso-cartao">
+  <p class="pequeno">
+    O que você define aqui vale para os <strong>dois lados</strong> da escala por companhia: só
+    militares da companhia entram naquelas vagas, e só o sargenteante que responde por ela pode
+    mexer nelas na <a routerLink="/dia">Escala do dia</a>. Se a companhia não tiver ninguém
+    disponível, a vaga <strong>fica em aberto</strong> e entra na conferência do Painel — o
+    sistema não puxa militar de outra companhia para cobrir.
+  </p>
+  <p class="pequeno">
+    A linha <strong>Qualquer companhia</strong> é a parte do serviço que não é repartida: entra
+    quem tiver mais folga, de qualquer companhia. Deixe <strong>0</strong> no dia em que a
+    companhia não entra.
+  </p>
+</div>
+
+@if (carregando()) {
+  <div class="cartao carregando">Carregando…</div>
+} @else if (!funcoesDaTela().length) {
+  <div class="cartao vazio">
+    Nenhum serviço selecionado para esta tela. Use <em>Serviços desta tela</em> para escolher,
+    ou cadastre em <a routerLink="/funcoes">Funções de serviço</a>.
+  </div>
+} @else {
+  <div class="cartao">
+    <div class="campo">
+      <label for="fn">Serviço</label>
+      <select id="fn" [ngModel]="funcaoId()" (ngModelChange)="escolher(+$event)">
+        @for (f of funcoesDaTela(); track f.id) {
+          <option [value]="f.id">{{ f.nome }}</option>
+        }
+      </select>
+      @if (funcao(); as f) {
+        <p class="ajuda">
+          Este serviço roda em <strong>{{ rotuloSistema(f.sistema) }}</strong>.
+          @if (!f.contaFolga) {
+            Ele está <strong>fora do sistema de folga</strong>: é preenchido só à mão, então as
+            cotas aqui servem apenas de previsão.
+          }
+        </p>
+      }
+    </div>
+
+    <!-- ------------------------------------------------ navegação da semana -->
+    <div class="entre barra-semana">
+      <button class="btn" (click)="irParaSemana(-1)" aria-label="Semana anterior">‹</button>
+      <div class="rotulo-semana">
+        <strong>
+          Semana de {{ dataBr(dias()[0].data) }} a {{ dataBr(dias()[6].data) }}
+        </strong>
+        @if (ehSemanaAtual()) { <span class="selo selo-ok">semana atual</span> }
+      </div>
+      <button class="btn" (click)="irParaSemana(1)" aria-label="Próxima semana">›</button>
+      @if (!ehSemanaAtual()) {
+        <button class="btn btn-p" (click)="voltarParaSemanaAtual()">Voltar para esta semana</button>
+      }
+    </div>
+
+    @if (!companhias().length) {
+      <div class="destaque destaque-alerta">
+        ⚠ Nenhuma companhia cadastrada. Cadastre em
+        <a routerLink="/companhias">Companhias</a> — sem elas só existe a linha
+        “Qualquer companhia” e não há como repartir o serviço.
+      </div>
+    }
+
+    <div class="rolavel">
+      <table class="matriz-vagas">
+        <thead>
+          <tr>
+            <th>Companhia</th>
+            @for (d of dias(); track d.data) {
+              <th class="num" [class.col-fds]="d.fimDeSemana" [class.col-hoje]="d.hoje"
+                  [title]="dataBr(d.data)">
+                <span class="dia-nome">{{ nomeDoDia(d.data, true) }}</span>
+                <span class="dia-data">{{ d.data.slice(8) }}/{{ d.data.slice(5, 7) }}</span>
+              </th>
+            }
+            <th></th>
+            <th>Postos que podem preencher</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of linhas(); track l.companhia; let i = $index) {
+            <tr [class.linha-geral]="!l.companhia">
+              <th scope="row">{{ nomeDaLinha(l) }}</th>
+              @for (d of dias(); track d.data) {
+                <td class="num" [class.col-fds]="d.fimDeSemana" [class.col-hoje]="d.hoje">
+                  <input type="number" min="0" max="200"
+                         [class.do-dia]="temCotaDoDia(l, d.data)"
+                         [attr.aria-label]="nomeDaLinha(l) + ' — ' + dataBr(d.data)"
+                         [title]="temCotaDoDia(l, d.data)
+                           ? 'Cota própria deste dia'
+                           : 'Vem do padrão do serviço'"
+                         [ngModel]="l.porData[d.data]"
+                         (ngModelChange)="mudarCota(i, d.data, $event)" />
+                </td>
+              }
+              <td>
+                <button class="btn btn-p btn-sutil" (click)="repetirNaSemana(i)"
+                        title="Copiar o primeiro dia de expediente para os outros">repetir</button>
+              </td>
+              <td>
+                <div class="postos-linha">
+                  @for (p of postos(); track p.id) {
+                    <label class="marcavel minusculo">
+                      <input type="checkbox" [ngModel]="l.postos[p.id]"
+                             (ngModelChange)="alternarPosto(i, p.id, $event)" />
+                      {{ p.abreviacao }}
+                    </label>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total no dia</th>
+            @for (d of dias(); track d.data) {
+              <td class="num" [class.col-fds]="d.fimDeSemana" [class.col-hoje]="d.hoje">
+                <strong>{{ totais()[d.data] }}</strong>
+              </td>
+            }
+            <td></td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    @if (semPosto().length) {
+      <div class="destaque destaque-alerta">
+        ⚠ Há linha com cota mas sem nenhum posto marcado. Sem posto elegível a vaga não escala
+        ninguém — ela apareceria em aberto todo dia.
+      </div>
+    }
+
+    <p class="ajuda">
+      Célula com borda azul tem cota própria daquele dia; as outras vêm do padrão do serviço. Os
+      postos marcados dizem quem pode preencher a linha: marcando Sd EV e Sd EP, o sistema
+      escolhe entre os dois pela folga; marcando um só, a linha fica restrita a ele.
+    </p>
+  </div>
+}
+
+<!-- ------------------------------------------- quais serviços esta tela edita -->
+@if (escolhendo()) {
+  <div class="cortina" (click)="escolhendo.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>Serviços desta tela</h2>
+        <button class="btn btn-sutil" (click)="escolhendo.set(false)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <p class="ajuda">
+          Marque os serviços que são repartidos por companhia — normalmente a sentinela e os
+          plantões. Sem nenhum marcado, a tela oferece todos.
+        </p>
+        <div class="grade-funcoes">
+          @for (f of funcoes(); track f.id) {
+            @if (f.ativo) {
+              <label class="marcavel">
+                <input type="checkbox" [ngModel]="escolhidas().includes(f.id)"
+                       (ngModelChange)="alternarEscolhida(f.id, $event)" />
+                {{ f.nome }}
+              </label>
+            }
+          }
+        </div>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="escolhendo.set(false)">Cancelar</button>
+        <button class="btn btn-primario" (click)="salvarEscolha()">Salvar</button>
+      </div>
+    </div>
+  </div>
+}

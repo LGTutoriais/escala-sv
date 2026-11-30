@@ -1,0 +1,78 @@
+<div class="cabecalho">
+  <h1>Baixar escala</h1>
+  <p class="suave pequeno">
+    Gera um arquivo <code>.xlsx</code> com a escala do período escolhido, para você guardar e
+    consultar <strong>sem rede</strong>. Se a internet cair na véspera do fim de semana, o
+    arquivo no pendrive responde quem está de serviço.
+  </p>
+</div>
+
+<section class="cartao">
+  <div class="cartao-cabeca"><h2>Período</h2></div>
+  <div class="cartao-corpo">
+    <div class="linha acoes-marcar">
+      <button class="btn btn-p" (click)="atalho('SEMANA')">Próximos 7 dias</button>
+      <button class="btn btn-p" (click)="atalho('HORIZONTE')">Próximos 30 dias</button>
+      <button class="btn btn-p" (click)="atalho('MES')">Mês atual</button>
+      <button class="btn btn-p" (click)="atalho('PROXIMO')">Mês que vem</button>
+    </div>
+
+    <div class="campos">
+      <div class="campo">
+        <label for="de">De</label>
+        <input id="de" type="date" [ngModel]="inicio()" (ngModelChange)="inicio.set($event)" />
+      </div>
+      <div class="campo">
+        <label for="ate">Até</label>
+        <input id="ate" type="date" [ngModel]="fim()" (ngModelChange)="fim.set($event)" />
+      </div>
+    </div>
+
+    @if (!periodoValido()) {
+      <p class="minusculo aviso-vaga">
+        {{ dias() <= 0 ? 'A data final não pode ser antes da inicial.' : 'O período não pode passar de 400 dias.' }}
+      </p>
+    } @else {
+      <p class="minusculo fraco">
+        {{ dias() }} dia(s), de {{ dataBr(inicio()) }} a {{ dataBr(fim()) }}.
+      </p>
+    }
+
+    <div class="linha acoes-salvar">
+      <button class="btn btn-primario" [disabled]="baixando() || !periodoValido()"
+              (click)="baixar()">
+        {{ baixando() ? 'Gerando…' : '⬇ Baixar .xlsx' }}
+      </button>
+    </div>
+  </div>
+</section>
+
+<section class="cartao">
+  <div class="cartao-cabeca"><h2>O que vem no arquivo</h2></div>
+  <div class="cartao-corpo">
+    <p class="pequeno suave">Três abas, já formatadas e com filtro:</p>
+    <ul>
+      <li>
+        <strong>Escala</strong> — um dia por linha e um serviço por coluna, com o dia da
+        semana e se a escala é preta ou vermelha (os dias vermelhos saem com o fundo
+        destacado, e o feriado vem nomeado). Numa troca aparece o titular e, entre
+        parênteses, quem de fato tira o serviço.
+      </li>
+      <li>
+        <strong>Por militar</strong> — uma linha por militar, com quantos serviços ele tem no
+        período, a folga nas três escalas e em que dias ele serve. Quem não pegou nada no
+        período sai com a linha em cinza.
+      </li>
+      <li>
+        <strong>Retirados da escala</strong> — quem está fora, o período, o motivo e, quando
+        há, o dia da apresentação.
+      </li>
+    </ul>
+
+    <div class="destaque">
+      Este arquivo é para <strong>consultar</strong>. Para poder <strong>restaurar</strong> o
+      sistema, o que serve é o <code>.sql</code> da aba
+      <a routerLink="/backup">Backup e restauração</a> — guarde os dois.
+    </div>
+  </div>
+</section>

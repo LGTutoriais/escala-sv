@@ -1,0 +1,87 @@
+<div class="entre cabecalho">
+  <div>
+    <h1>Companhias</h1>
+    <p class="suave pequeno">
+      A lista a que cada militar é designado no <strong>Efetivo</strong> e que reparte as vagas
+      em <strong>Funções de serviço</strong>. Arraste para mudar a ordem das listas.
+    </p>
+  </div>
+  <button class="btn btn-primario" (click)="nova()">Nova companhia</button>
+</div>
+
+<div class="cartao aviso-cartao">
+  <p class="pequeno">
+    É esta lista que amarra as três pontas da escala por companhia: o militar pertence a uma,
+    a vaga é <em>a cargo de</em> uma e o sargenteante responde por uma ou mais. Enquanto o nome
+    era digitado em cada tela, um acento trocado criava uma companhia paralela — a vaga ficava
+    sem ninguém elegível e o sargenteante sem acesso, sem erro nenhum aparecer.
+  </p>
+</div>
+
+@if (carregando()) {
+  <div class="cartao carregando">Carregando…</div>
+} @else {
+  <div class="cartao">
+    <div class="lista" cdkDropList (cdkDropListDropped)="aoSoltar($event)">
+      @for (c of companhias(); track c.id) {
+        <div class="item-arrastavel linha-lista" cdkDrag>
+          <span class="puxador" cdkDragHandle aria-label="Arrastar">⠿</span>
+          <span class="crescer">
+            <strong>{{ c.nome }}</strong>
+            @if (!c.ativo) { <span class="selo selo-aviso">inativa</span> }
+            <span class="suave pequeno">
+              — {{ c.militares }} militar(es){{ c.vagas ? ', ' + c.vagas + ' vaga(s) de serviço' : '' }}
+            </span>
+          </span>
+          <button class="btn btn-p" (click)="editar(c)">Editar</button>
+          <button class="btn btn-p btn-sutil" (click)="remover(c)">Remover</button>
+        </div>
+      } @empty {
+        <div class="vazio">
+          Nenhuma companhia cadastrada. Crie as do batalhão — 2ª Cia, 1ª Cia, 3ª Cia, Cmdo — ou
+          importe o efetivo por CSV, que cadastra as que vierem na coluna Companhia.
+        </div>
+      }
+    </div>
+  </div>
+}
+
+@if (editando(); as c) {
+  <div class="cortina" (click)="editando.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>{{ c.id ? 'Editar companhia' : 'Nova companhia' }}</h2>
+        <button class="btn btn-sutil" (click)="editando.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <div class="campo">
+          <label for="nome">Nome</label>
+          <input id="nome" type="text" placeholder="1ª Cia" maxlength="80"
+                 [ngModel]="c.nome" (ngModelChange)="editando.set({ ...c, nome: $event })" />
+          <p class="ajuda">
+            Como deve aparecer na escala e na tabela da tropa. Vale para seção também:
+            <code>Cmdo</code>, <code>Fiscalização Administrativa</code>.
+          </p>
+        </div>
+        @if (c.id) {
+          <div class="destaque">
+            Mudar o nome aqui muda em todo lugar: nos militares designados, nas vagas a cargo
+            dela e na lista dos sargenteantes que respondem por ela.
+          </div>
+        }
+        <label class="marcavel">
+          <input type="checkbox" [ngModel]="c.ativo" (ngModelChange)="editando.set({ ...c, ativo: $event })" />
+          Companhia ativa
+        </label>
+        <p class="ajuda">
+          Desativar tira a companhia das escolhas novas sem mexer em quem já está nela — é o
+          caminho para uma companhia que deixou de existir.
+        </p>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="editando.set(null)">Cancelar</button>
+        <button class="btn btn-primario" (click)="salvar()">Salvar</button>
+      </div>
+    </div>
+  </div>
+}

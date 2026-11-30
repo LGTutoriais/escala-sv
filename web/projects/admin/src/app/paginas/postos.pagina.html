@@ -1,0 +1,93 @@
+<div class="entre cabecalho">
+  <div>
+    <h1>Postos e graduações</h1>
+    <p class="suave pequeno">
+      Arraste para definir a hierarquia: o primeiro da lista é o posto mais alto.
+      Desativar um posto o tira dos cadastros novos sem apagar o histórico. Cada graduação
+      também diz <strong>quem altera</strong> a escala de quem a tem: de cabo para cima é só
+      o gerente, e o sargenteante responde pelos soldados da companhia dele.
+    </p>
+  </div>
+  <button class="btn btn-primario" (click)="novo()">Novo posto</button>
+</div>
+
+@if (carregando()) {
+  <div class="cartao carregando">Carregando…</div>
+} @else {
+  <div class="cartao">
+    <div class="lista" cdkDropList (cdkDropListDropped)="aoSoltar($event)">
+      @for (p of postos(); track p.id) {
+        <div class="item-arrastavel linha-lista" cdkDrag>
+          <span class="puxador" cdkDragHandle aria-label="Arrastar">⠿</span>
+          <span class="posicao mono">{{ $index + 1 }}º</span>
+          <span class="crescer">
+            <strong>{{ p.nome }}</strong>
+            <span class="suave pequeno"> — {{ p.abreviacao }}</span>
+            @if (!p.ativo) { <span class="selo selo-aviso">inativo</span> }
+            @if (p.soGerenteEdita) {
+              <span class="selo selo-preta" title="Só o gerente da escala altera militares desta graduação">só o gerente</span>
+            } @else {
+              <span class="selo selo-corrida" title="O sargenteante da companhia também altera">sargenteante</span>
+            }
+          </span>
+          <button class="btn btn-p" (click)="editar(p)">Editar</button>
+          <button class="btn btn-p btn-sutil" (click)="remover(p)">Remover</button>
+        </div>
+      } @empty {
+        <div class="vazio">Nenhum posto cadastrado.</div>
+      }
+    </div>
+  </div>
+}
+
+@if (editando(); as p) {
+  <div class="cortina" (click)="editando.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>{{ p.id ? 'Editar posto' : 'Novo posto' }}</h2>
+        <button class="btn btn-sutil" (click)="editando.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <div class="campos">
+          <div class="campo">
+            <label for="nome">Nome</label>
+            <input id="nome" type="text" placeholder="3º Sargento"
+                   [ngModel]="p.nome" (ngModelChange)="editando.set({ ...p, nome: $event })" />
+          </div>
+          <div class="campo">
+            <label for="abrev">Sigla</label>
+            <input id="abrev" type="text" placeholder="3º Sgt" maxlength="20"
+                   [ngModel]="p.abreviacao" (ngModelChange)="editando.set({ ...p, abreviacao: $event })" />
+            <p class="ajuda">
+              É <strong>só a sigla</strong> que aparece na tabela da tropa, antes do nome de
+              guerra. Mantenha curta: <code>3º Sgt</code>, <code>Sd EV</code>, <code>Cb</code>.
+            </p>
+          </div>
+        </div>
+        <label class="marcavel">
+          <input type="checkbox" [ngModel]="p.ativo" (ngModelChange)="editando.set({ ...p, ativo: $event })" />
+          Posto ativo
+        </label>
+        <!-- Quem edita o quê é decisão do gerente: um operador que pudesse
+             destravar a graduação passaria a editar o que não é dele. -->
+        @if (auth.ehAdmin()) {
+          <label class="marcavel">
+            <input type="checkbox" [ngModel]="p.soGerenteEdita"
+                   (ngModelChange)="editando.set({ ...p, soGerenteEdita: $event })" />
+            Só o gerente da escala altera militares desta graduação
+          </label>
+        }
+        <p class="ajuda">
+          Marcado é o caso de <strong>cabo para cima</strong>: o sargenteante vê, mas não
+          escala, não retira da escala e não troca — ele <strong>pede</strong> pela aba de
+          solicitações. Desmarcado é soldado: o sargenteante da companhia dele resolve
+          direto. Graduação nova nasce marcada.
+        </p>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="editando.set(null)">Cancelar</button>
+        <button class="btn btn-primario" (click)="salvar()">Salvar</button>
+      </div>
+    </div>
+  </div>
+}

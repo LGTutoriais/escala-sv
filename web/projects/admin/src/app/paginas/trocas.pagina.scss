@@ -1,0 +1,46 @@
+.cabecalho { margin-bottom: 1.1rem; align-items: flex-end; }
+.cabecalho h1 { margin-bottom: .15rem; }
+
+.troca { margin-bottom: .9rem; }
+.troca.destacada { border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-fraco); }
+
+.lados { display: grid; grid-template-columns: 1fr auto 1fr; gap: .8rem; align-items: center; }
+.lado {
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-p);
+  padding: .6rem .75rem;
+  background: var(--superficie-2);
+}
+.lado strong { display: block; }
+.seta { font-size: 1.4rem; color: var(--acento); text-align: center; }
+
+.motivo { margin-top: .8rem; white-space: pre-wrap; font-size: .92rem; }
+.acoes-troca { margin-top: .8rem; }
+
+.escolha-lado { border: 1px solid var(--borda); border-radius: var(--raio-p); padding: .8rem; }
+.escolha-lado + .escolha-lado { margin-top: .8rem; }
+.escolha-lado h3 { margin: 0 0 .5rem; font-size: .95rem; }
+.lista-servicos { max-height: 28vh; overflow-y: auto; margin-top: .5rem; }
+.linha-servico {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .35rem .45rem;
+  border-radius: var(--raio-p);
+  font-weight: 400;
+  font-size: .9rem;
+}
+.linha-servico:hover { background: var(--superficie-2); }
+
+.opcoes-folga { display: flex; flex-direction: column; gap: .45rem; margin-bottom: .3rem; }
+
+@media (max-width: 760px) {
+  .lados { grid-template-columns: 1fr; }
+  .seta { transform: rotate(90deg); }
+}
+
+.busca-vigor {
+  max-width: 16rem;
+  padding: 0.25rem 0.45rem;
+  font-size: 0.82rem;
+}

@@ -1,0 +1,271 @@
+<div class="entre cabecalho">
+  <div>
+    <h1>Troca simples</h1>
+    <p class="suave pequeno">
+      Um militar assume o serviço de outro. Quem aparece na escala passa a ser quem vai tirar, e
+      a <strong>folga continua contando para o titular</strong>.
+    </p>
+  </div>
+  <button class="btn btn-primario" (click)="abrirProposta()">
+    {{ auth.ehAdmin() ? 'Nova Troca' : 'Pedir troca simples' }}
+  </button>
+</div>
+
+<!-- O gerente lança; o sargenteante pede. São duas conversas diferentes, e a
+     página diz qual delas é a de quem está olhando. -->
+@if (auth.ehAdmin()) {
+  <div class="cartao aviso-cartao">
+    <p class="pequeno">
+      A troca que você lança <strong>entra na escala na hora</strong> — não é pedido e não
+      espera aceite de ninguém. Os pedidos que chegam das companhias aparecem abaixo, para você
+      confirmar ou recusar.
+    </p>
+    <p class="pequeno">
+      Para dois militares de <strong>dias diferentes</strong> trocarem de lugar, use
+      <a routerLink="/trocas">Troca direta</a>.
+    </p>
+  </div>
+} @else {
+  <div class="cartao aviso-cartao">
+    <p class="pequeno">
+      Você só abre pedido nos serviços que pode editar — função liberada e vaga da sua
+      companhia. Para os outros, use <a routerLink="/solicitacoes">Solicitações</a>, que leva o
+      pedido ao gerente. Se os dois lados forem seus, a troca entra na escala na hora.
+    </p>
+    <p class="pequeno">
+      Para dois militares de <strong>dias diferentes</strong> trocarem de lugar, use
+      <a routerLink="/trocas">Troca direta</a>.
+    </p>
+  </div>
+}
+
+@if (trocaRetroativa()) {
+  <div class="aviso aviso-atencao">
+    <strong>Troca em dia que já passou está liberada.</strong>
+    É para acertar a escala do começo de uso. Mexer no passado muda a conta de folga de quem
+    já tirou serviço — desligue em <em>Parâmetros</em> quando terminar.
+  </div>
+}
+
+@if (carregando()) {
+  <div class="cartao carregando">Carregando…</div>
+} @else {
+  @if (aguardandoVoce().length) {
+    <div class="aviso aviso-atencao">
+      <strong>{{ aguardandoVoce().length }} pedido(s) esperando você.</strong>
+      Enquanto ninguém responde, a escala continua como está.
+    </div>
+  }
+
+  @for (t of pendentes(); track t.id) {
+    <section class="cartao troca" [class.minha-vez]="t.aguardandoVoce">
+      <div class="cartao-cabeca">
+        @if (t.status === 'PENDENTE') { <span class="selo selo-aviso">pendente</span> }
+        @if (t.status === 'AGUARDANDO_GERENTE') {
+          <span class="selo selo-corrida">com o gerente</span>
+        }
+        <strong>{{ t.resumo }}</strong>
+        <span class="crescer"></span>
+        <span class="minusculo fraco">{{ dataHoraBr(t.criadoEm) }}</span>
+      </div>
+      <div class="cartao-corpo">
+        <p class="minusculo fraco">
+          {{ rotuloDoStatus(t) }} · pedido por
+          {{ t.solicitante?.nome || t.solicitante?.login }}
+          @if (t.aceiteOutroPor) {
+            · aceite de {{ t.aceiteOutroPor.nome || t.aceiteOutroPor.login }}
+            em {{ dataHoraBr(t.aceiteOutroEm) }}
+          }
+        </p>
+        <p class="motivo">{{ t.justificativa }}</p>
+        <p class="minusculo fraco">
+          A folga continua contando para o titular do serviço.
+        </p>
+
+        <div class="linha acoes-troca">
+          @if (t.aguardandoVoce) {
+            <button class="btn btn-primario btn-p" (click)="abrirResposta(t, true)">
+              {{ auth.ehAdmin() ? 'Confirmar e aplicar' : 'Aceitar' }}
+            </button>
+            <button class="btn btn-perigo btn-p" (click)="abrirResposta(t, false)">Recusar</button>
+          }
+          @if (podeCancelar(t)) {
+            <button class="btn btn-p btn-sutil" (click)="cancelar(t)">Cancelar o pedido</button>
+          }
+        </div>
+      </div>
+    </section>
+  } @empty {
+    <div class="cartao vazio">Nenhum pedido de troca simples em andamento.</div>
+  }
+
+  @if (vigorSimples().length) {
+    <h2 class="secao-titulo">Em vigor na escala</h2>
+    <section class="cartao">
+      <div class="cartao-corpo">
+        <p class="suave pequeno">
+          Serviços em que quem aparece na escala não é o dono da folga. Desfazer devolve a
+          folga a quem está escalado, sem mexer em quem tira o serviço.
+        </p>
+        <div class="rolavel">
+          <table>
+            <thead>
+              <tr>
+                <th>Serviço</th><th>Dia</th><th>Quem tira</th><th>Folga conta para</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of vigorSimples(); track t.escalacaoId) {
+                <tr>
+                  <td>
+                    {{ t.funcao }}
+                    @if (t.companhia) {
+                      <span class="minusculo fraco bloco">{{ t.companhia }}</span>
+                    }
+                  </td>
+                  <td class="mono">{{ dataBr(t.data) }}</td>
+                  <td><strong>{{ t.quemTira }}</strong></td>
+                  <td>{{ t.titular }}</td>
+                  <td>
+                    @if (t.podeEditar) {
+                      <button class="btn btn-p btn-sutil" (click)="desfazerVigor(t)">Desfazer</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  }
+
+  @if (resolvidas().length) {
+    <h2 class="secao-titulo">Resolvidas</h2>
+    @for (t of resolvidas(); track t.id) {
+      <section class="cartao troca resolvida">
+        <div class="cartao-cabeca">
+          @if (t.status === 'ACEITA') { <span class="selo selo-ok">aceita</span> }
+          @if (t.status === 'RECUSADA') { <span class="selo selo-perigo">recusada</span> }
+          @if (t.status === 'CANCELADA') { <span class="selo selo-preta">cancelada</span> }
+          <strong>{{ t.resumo }}</strong>
+          <span class="crescer"></span>
+          <span class="minusculo fraco">{{ dataHoraBr(t.respondidoEm) }}</span>
+        </div>
+        @if (t.resposta) {
+          <div class="cartao-corpo">
+            <p class="minusculo">{{ t.resposta }}</p>
+          </div>
+        }
+      </section>
+    }
+  }
+}
+
+@if (propondo()) {
+  <div class="cortina" (click)="propondo.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>{{ auth.ehAdmin() ? 'Nova troca simples' : 'Pedir troca simples' }}</h2>
+        <button class="btn btn-sutil" (click)="propondo.set(false)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <div class="campo">
+          <label for="dt">Dia do serviço</label>
+          <input id="dt" type="date" [ngModel]="data()" (ngModelChange)="mudarData($event)" />
+        </div>
+
+        <h3 class="secao-titulo">Qual serviço vai ser assumido</h3>
+        @if (carregandoDia()) {
+          <p class="pequeno fraco">Carregando o dia…</p>
+        } @else {
+          <div class="lista-servicos">
+            @for (s of servicos(); track s.escalado.id) {
+              <label class="marcavel linha-servico">
+                <input type="radio" name="servico" [checked]="escalacaoId() === s.escalado.id"
+                       (change)="escalacaoId.set(s.escalado.id); militarEntraId.set(null)" />
+                {{ rotuloServico(s) }}
+              </label>
+            } @empty {
+              <p class="vazio pequeno">
+                Nenhum serviço seu neste dia. Para mexer em serviço de outra companhia ou de
+                função que você não edita, use <a routerLink="/solicitacoes">Solicitações</a>.
+              </p>
+            }
+          </div>
+        }
+
+        <h3 class="secao-titulo">Quem assume</h3>
+        <seletor-busca
+          rotuloAcessivel="Escolher quem assume o serviço"
+          textoVazio="— escolha quem assume —"
+          [opcoes]="opcoesQuemAssume()"
+          [valor]="militarEntraId()"
+          (valorChange)="militarEntraId.set($event)"
+          [desabilitado]="!escalacaoId()"
+        />
+        <p class="ajuda">
+          @if (auth.ehAdmin()) {
+            Militares de qualquer posto <strong>previsto nesta função</strong> e livres naquele
+            dia — é o caso do Adjunto, em que 1º e 2º Sgt tiram o mesmo serviço e um pode
+            assumir o do outro.
+          } @else {
+            Só militares da sua companhia, de posto previsto na função e livres naquele dia —
+            nesta página a troca entra na escala na hora. Para pedir que um militar de outra
+            companhia assuma, use <a routerLink="/solicitacoes">Solicitações</a>.
+          }
+          Quem assume fica ocupado no dia, mas a folga do serviço continua sendo do titular.
+        </p>
+
+        <div class="campo">
+          <label for="just">
+            {{ auth.ehAdmin() ? 'Observação (opcional)' : 'Motivo da troca' }}
+          </label>
+          <textarea id="just" rows="3"
+                    [attr.placeholder]="auth.ehAdmin()
+                      ? 'Fica no registro da troca, se você quiser anotar algo.'
+                      : 'Ex.: ele não pode no dia e o outro aceitou cobrir.'"
+                    [ngModel]="justificativa()" (ngModelChange)="justificativa.set($event)"></textarea>
+        </div>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="propondo.set(false)">Cancelar</button>
+        <button class="btn btn-primario" (click)="enviar()" [disabled]="salvando()">
+          {{ salvando() ? (auth.ehAdmin() ? 'Lançando…' : 'Enviando…')
+              : auth.ehAdmin() ? 'Lançar a troca' : 'Pedir a troca' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (respondendo(); as r) {
+  <div class="cortina" (click)="respondendo.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>{{ r.aceitar ? 'Aceitar a troca' : 'Recusar a troca' }}</h2>
+        <button class="btn btn-sutil" (click)="respondendo.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <div class="campo">
+          <label for="resp">Resposta (opcional)</label>
+          <textarea id="resp" rows="3" [ngModel]="r.resposta"
+                    (ngModelChange)="mudarResposta($event)"></textarea>
+        </div>
+        @if (r.aceitar && auth.ehAdmin()) {
+          <div class="destaque">
+            Confirmando, a escala muda na hora: quem assume passa a aparecer no serviço e a
+            folga continua com o titular.
+          </div>
+        }
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="respondendo.set(null)">Voltar</button>
+        <button class="btn" [class.btn-primario]="r.aceitar" [class.btn-perigo]="!r.aceitar"
+                (click)="responder()">
+          {{ r.aceitar ? 'Aceitar' : 'Recusar' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

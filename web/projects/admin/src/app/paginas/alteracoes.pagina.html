@@ -1,0 +1,340 @@
+<div class="entre cabecalho">
+  <div>
+    <h1>Alterações excepcionais</h1>
+    <p class="suave pequeno">
+      O padrão é que todo militar concorra a tudo o que o posto dele prevê, na escala preta e na
+      vermelha, em qualquer dia da semana. Aqui ficam as exceções, com prazo — quem sai da
+      disputa e quem entra nela sem o posto prever.
+    </p>
+  </div>
+  <div class="acoes-linha">
+    <!-- Posto inteiro atravessa todas as companhias: é lançamento do gerente. -->
+    @if (auth.ehAdmin()) {
+      <button class="btn" (click)="nova('POSTO')">Por posto inteiro</button>
+    }
+    <button class="btn btn-primario" (click)="nova('MILITAR')">Nova alteração</button>
+  </div>
+</div>
+
+<div class="cartao">
+  <div class="cartao-cabeca"><h2>Efetivo e o que cada um tira</h2></div>
+  <div class="cartao-corpo">
+    <div class="filtros">
+      @if (idsMarcados().length) {
+        <strong class="pequeno">{{ idsMarcados().length }} marcado(s)</strong>
+        <button class="btn btn-p btn-primario" (click)="novaParaMarcados()">
+          Lançar alteração para os marcados
+        </button>
+        <button class="btn btn-p btn-sutil" (click)="limparSelecao()">Desmarcar</button>
+      } @else {
+        <span class="minusculo fraco">
+          Marque militares na tabela para lançar a mesma alteração para todos de uma vez.
+        </span>
+      }
+      <span class="crescer"></span>
+      @if (temFiltro()) {
+        <button class="btn btn-p btn-sutil" (click)="limparFiltros()">Limpar filtros</button>
+      }
+      <span class="minusculo fraco">{{ efetivoFiltrado().length }} militar(es)</span>
+    </div>
+
+    @if (carregando()) {
+      <p class="carregando">Carregando…</p>
+    } @else {
+      <div class="rolavel">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-marca">
+                <input type="checkbox" (change)="marcarTodosFiltrados($any($event.target).checked)"
+                       title="Marcar ou desmarcar todos os filtrados" />
+              </th>
+              <th>Posto</th><th>Nome de guerra</th><th>Companhia</th>
+              <th>Serviços que tira</th><th>Alterações em vigor</th>
+            </tr>
+            <tr class="linha-filtros">
+              <th></th>
+              <th colspan="2">
+                <input type="search" placeholder="posto ou nome…"
+                       [ngModel]="fMilitar()" (ngModelChange)="fMilitar.set($event)" />
+              </th>
+              <th>
+                <input type="search" placeholder="seção…"
+                       [ngModel]="fCia()" (ngModelChange)="fCia.set($event)" />
+              </th>
+              <th>
+                <input type="search" placeholder="serviço…"
+                       [ngModel]="fServico()" (ngModelChange)="fServico.set($event)" />
+              </th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of efetivoFiltrado(); track m.id) {
+              <tr [class.linha-marcada]="marcadas()[m.id]">
+                <td class="col-marca">
+                  <input type="checkbox" [checked]="!!marcadas()[m.id]" [disabled]="!podeMexer(m)"
+                         (change)="marcar(m.id, $any($event.target).checked)" />
+                </td>
+                <td class="mono">{{ m.posto?.abreviacao }}</td>
+                <td><strong>{{ m.nomeGuerra }}</strong></td>
+                <td>{{ m.companhia || '—' }}</td>
+                <td class="col-servicos">
+                  @for (nome of servicosDoMilitar(m); track nome) {
+                    <span class="selo selo-preta">{{ nome }}</span>
+                  } @empty {
+                    <span class="minusculo fraco">não concorre a nenhum serviço</span>
+                  }
+                </td>
+                <td class="col-alteracoes">
+                  @for (a of alteracoesDoMilitar(m); track a.id) {
+                    <span class="selo" [class.selo-perigo]="a.tipo === 'PROIBE'"
+                          [class.selo-ok]="a.tipo === 'PERMITE'"
+                          [title]="a.motivo">
+                      {{ resumo(a) }}@if (a.postoId) { (todo o posto) }
+                    </span>
+                  } @empty {
+                    <span class="minusculo fraco">—</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="vazio">Nenhum militar com esses filtros.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+<div class="cartao">
+  <div class="cartao-cabeca">
+    <h2>Alterações lançadas</h2>
+    <span class="crescer"></span>
+    <label class="marcavel minusculo">
+      <input type="checkbox" [ngModel]="historico()"
+             (ngModelChange)="alternarHistorico($event)" />
+      incluir vencidas
+    </label>
+  </div>
+  <div class="cartao-corpo">
+    <div class="rolavel">
+      <table>
+        <thead>
+          <tr>
+            <th>Alcance</th><th>O que muda</th><th>De</th><th>Até</th>
+            <th>Motivo</th><th>Situação</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of alteracoes(); track a.id) {
+            <tr>
+              <td>
+                @if (a.postoId) {
+                  <strong>todos os {{ a.postoAbrev }}</strong>
+                  <span class="minusculo fraco bloco">{{ a.postoNome }}</span>
+                } @else {
+                  <strong>{{ a.postoAbrev }} {{ a.nomeGuerra }}</strong>
+                  @if (a.companhia) {
+                    <span class="minusculo fraco bloco">{{ a.companhia }}</span>
+                  }
+                }
+              </td>
+              <td>{{ resumo(a) }}</td>
+              <td class="mono">{{ dataBr(a.dataInicio) }}</td>
+              <td class="mono">{{ a.dataFim ? dataBr(a.dataFim) : 'sem prazo' }}</td>
+              <td>{{ a.motivo || '—' }}</td>
+              <td>
+                @if (a.emVigor) {
+                  <span class="selo selo-aviso">valendo</span>
+                } @else {
+                  <span class="selo selo-preta">fora do período</span>
+                }
+              </td>
+              <td>
+                <div class="acoes-linha">
+                  @if (a.podeEditar !== false) {
+                    @if (!a.postoId) {
+                      <button class="btn btn-p" (click)="editar(a)">Editar</button>
+                    }
+                    <button class="btn btn-p btn-sutil" (click)="remover(a)">Remover</button>
+                  } @else {
+                    <span class="minusculo fraco" title="Alteração de posto inteiro, de outra companhia ou de graduação que só o gerente altera">
+                      do gerente
+                    </span>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7" class="vazio">Nenhuma alteração lançada.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (editando(); as r) {
+  <div class="cortina" (click)="editando.set(null)">
+    <div class="modal largo" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>
+          {{ r.id ? 'Editar alteração' : 'Nova alteração' }}
+          @if (r.alcance === 'VARIOS') { — {{ quantosNoLote() }} militar(es) }
+          @if (r.alcance === 'POSTO') { — posto inteiro }
+        </h2>
+        <button class="btn btn-sutil" (click)="editando.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <div class="campo">
+          <label>O que a alteração faz</label>
+          <div class="escolha-lado">
+            <label class="marcavel">
+              <input type="radio" name="tp" [checked]="r.tipo === 'PROIBE'"
+                     (change)="mudar('tipo', 'PROIBE')" />
+              <span><strong>Não pode tirar</strong> — sai da disputa</span>
+            </label>
+            <label class="marcavel">
+              <input type="radio" name="tp" [checked]="r.tipo === 'PERMITE'"
+                     (change)="mudar('tipo', 'PERMITE')" />
+              <span><strong>Passa a poder tirar</strong> — entra mesmo sem o posto prever</span>
+            </label>
+          </div>
+        </div>
+
+        @if (r.alcance === 'MILITAR') {
+          <div class="campo">
+            <label>Militar</label>
+            <seletor-busca rotuloAcessivel="Escolher o militar"
+                           [opcoes]="opcoesMilitares()" [valor]="r.militarId"
+                           (valorChange)="mudar('militarId', $event)" />
+          </div>
+        } @else if (r.alcance === 'POSTO') {
+          <div class="campo">
+            <label>Posto / graduação</label>
+            <seletor-busca rotuloAcessivel="Escolher o posto"
+                           [opcoes]="opcoesPostos()" [valor]="r.postoId"
+                           (valorChange)="mudar('postoId', $event)" />
+            <p class="ajuda">
+              Vale para <strong>todos</strong> os militares desse posto — é o caso de faltar
+              cabo no Natal e os soldados passarem a tirar Cabo de Dia.
+            </p>
+          </div>
+        } @else {
+          <div class="campo">
+            <label>Militares marcados ({{ quantosNoLote() }})</label>
+            <div class="postos-vaga">
+              @for (m of militares(); track m.id) {
+                @if (r.militarIds[m.id]) {
+                  <label class="chip-posto marcado">
+                    <input type="checkbox" checked (change)="alternarMilitarNoLote(m.id)" />
+                    <span>{{ m.posto?.abreviacao }} {{ m.nomeGuerra }}</span>
+                  </label>
+                }
+              }
+            </div>
+            <p class="ajuda">Desmarque aqui quem não deve entrar no lançamento.</p>
+          </div>
+        }
+
+        <div class="campo">
+          <label>Serviço</label>
+          <seletor-busca rotuloAcessivel="Escolher o serviço"
+                         [textoVazio]="r.tipo === 'PERMITE' ? '— escolha o serviço —' : 'todos os serviços'"
+                         [opcoes]="opcoesFuncoes()" [valor]="r.funcaoId"
+                         (valorChange)="mudar('funcaoId', $event)" />
+          @if (r.tipo === 'PERMITE') {
+            <p class="ajuda">
+              Para liberar é preciso dizer qual serviço: liberar todos de uma vez tornaria a
+              restrição de posto sem efeito.
+            </p>
+          }
+        </div>
+
+        <div class="campos">
+          <div class="campo">
+            <label>Em quais escalas</label>
+            <div class="postos-vaga">
+              @for (t of ESCALAS; track t) {
+                <label class="chip-posto" [class.marcado]="marcadaEscala(r, t)">
+                  <input type="checkbox" [checked]="marcadaEscala(r, t)"
+                         (change)="alternarEscala(t)" />
+                  <span>{{ t.toLowerCase() }}</span>
+                </label>
+              }
+            </div>
+            <p class="ajuda">
+              Nenhuma marcada = vale para as três. Para
+              <em>“só concorre na preta”</em>, escolha <strong>Não pode tirar</strong> e marque
+              <strong>vermelha</strong> (e corrida, se houver).
+            </p>
+          </div>
+
+          <div class="campo">
+            <label>Em quais dias da semana</label>
+            <div class="postos-vaga">
+              @for (d of DIAS; track d.n) {
+                <label class="chip-posto" [class.marcado]="r.diasSemana[d.n]">
+                  <input type="checkbox" [checked]="r.diasSemana[d.n]"
+                         (change)="alternarDia(d.n)" />
+                  <span>{{ d.nome }}</span>
+                </label>
+              }
+            </div>
+            <p class="ajuda">
+              Nenhum marcado = todos os dias. Curso de segunda a quinta: marque
+              <strong>seg, ter, qua, qui</strong>.
+            </p>
+          </div>
+        </div>
+
+        <div class="campos">
+          <div class="campo">
+            <label for="di">A partir de</label>
+            <input id="di" type="date" [ngModel]="r.dataInicio"
+                   (ngModelChange)="mudar('dataInicio', $event)" />
+          </div>
+          <div class="campo">
+            <label for="md">Até quando</label>
+            <select id="md" [ngModel]="r.modo" (ngModelChange)="mudar('modo', $event)">
+              <option value="DIAS">Por um número de dias</option>
+              <option value="DATA">Até uma data</option>
+              <option value="SEM_PRAZO">Sem prazo</option>
+            </select>
+          </div>
+          @if (r.modo === 'DIAS') {
+            <div class="campo">
+              <label for="dd">Dias</label>
+              <input id="dd" type="number" min="1" max="730" [ngModel]="r.dias"
+                     (ngModelChange)="mudar('dias', $event)" />
+            </div>
+          } @else if (r.modo === 'DATA') {
+            <div class="campo">
+              <label for="df">Data final</label>
+              <input id="df" type="date" [ngModel]="r.dataFim"
+                     (ngModelChange)="mudar('dataFim', $event)" />
+            </div>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="mo">Motivo</label>
+          <input id="mo" type="text" maxlength="160"
+                 placeholder="curso de cabos, falta de efetivo no Natal…"
+                 [ngModel]="r.motivo" (ngModelChange)="mudar('motivo', $event)" />
+        </div>
+
+        <div class="destaque">
+          Depois de salvar, clique em <strong>Aplicar atualização da escala</strong> no Painel
+          para a mudança valer na geração. Fora do período, tudo volta ao padrão sozinho.
+        </div>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="editando.set(null)">Cancelar</button>
+        <button class="btn btn-primario" (click)="salvar()">Salvar</button>
+      </div>
+    </div>
+  </div>
+}

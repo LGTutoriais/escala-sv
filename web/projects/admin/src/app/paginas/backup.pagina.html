@@ -1,0 +1,72 @@
+<div class="cabecalho">
+  <h1>Backup e restauração</h1>
+  <p class="suave pequeno">
+    O backup é um arquivo <code>.sql</code> com tudo: efetivo, postos, funções e vagas,
+    retiradas da escala, alterações excepcionais, calendário, a escala de trabalho e a que a
+    tropa vê.
+  </p>
+</div>
+
+<section class="cartao secao-backup">
+  <div class="cartao-cabeca"><h2>⬇ Gerar backup</h2></div>
+  <div class="cartao-corpo">
+    @if (carregando()) {
+      <p class="carregando">Carregando…</p>
+    } @else if (resumo(); as r) {
+      <p class="pequeno">
+        Hoje o banco <b>{{ r.banco }}</b> tem
+        <b>{{ r.militares }}</b> militar(es),
+        <b>{{ r.escalacoes }}</b> escalação(ões) de trabalho e
+        <b>{{ r.publicadas }}</b> publicada(s).
+      </p>
+    }
+
+    <div class="linha acoes-salvar">
+      <button class="btn btn-primario" (click)="gerarBackup()" [disabled]="gerandoBackup()">
+        {{ gerandoBackup() ? 'Gerando…' : '⬇ Gerar e baixar backup' }}
+      </button>
+    </div>
+
+    <div class="destaque">
+      Guarde o arquivo <strong>fora do servidor</strong>: num pendrive, na sua pasta de rede
+      ou no seu computador. Backup que só existe na mesma máquina não salva de nada quando a
+      máquina é o problema. Vale gerar um depois de cada fechamento de mês e antes de
+      qualquer mudança grande — importar CSV, apagar função, trocar as vagas.
+    </div>
+  </div>
+</section>
+
+<section class="cartao secao-backup">
+  <div class="cartao-cabeca"><h2>⬆ Restaurar um backup</h2></div>
+  <div class="cartao-corpo">
+    <p class="pequeno aviso-forte">
+      ⚠ Restaurar <b>apaga</b> a escala que está no ar e põe o conteúdo do arquivo no lugar.
+      Não há como desfazer. Gere um backup do estado atual antes, mesmo que você ache que não
+      vai precisar — se o arquivo restaurado estiver errado, ele é o único caminho de volta.
+    </p>
+
+    <div class="linha">
+      <input type="file" accept=".sql,application/sql,text/plain"
+             (change)="escolherArquivo($event)" />
+    </div>
+
+    @if (arquivoRestauracao(); as a) {
+      <div class="linha acoes-salvar">
+        <span class="pequeno">Arquivo escolhido: <b>{{ a.nome }}</b></span>
+        <button class="btn btn-perigo" (click)="restaurar()" [disabled]="restaurando()">
+          {{ restaurando() ? 'Restaurando…' : 'Restaurar e substituir tudo' }}
+        </button>
+        <button class="btn btn-sutil" (click)="limparArquivo()" [disabled]="restaurando()">
+          Cancelar
+        </button>
+      </div>
+    }
+
+    <p class="minusculo fraco">
+      Depois de restaurar, confira a Escala do dia e clique em
+      <strong>Aplicar atualização</strong> no Painel se a tropa precisar ver o estado
+      restaurado. O esquema do banco é reconferido no fim, então um arquivo gerado por uma
+      versão anterior da aplicação se conserta sozinho.
+    </p>
+  </div>
+</section>

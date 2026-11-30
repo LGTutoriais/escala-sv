@@ -1,0 +1,224 @@
+<div class="cabecalho">
+  <h1>Parâmetros</h1>
+  <p class="suave pequeno">Ajustes gerais da escala e da sua conta.</p>
+</div>
+
+@if (carregando()) {
+  <div class="cartao carregando">Carregando…</div>
+} @else {
+  <section class="cartao">
+    <div class="cartao-cabeca"><h2>Escala</h2></div>
+    <div class="cartao-corpo">
+      <div class="campo">
+        <label for="titulo">Título na tela da tropa</label>
+        <input id="titulo" type="text" [ngModel]="config()['titulo']" (ngModelChange)="mudar('titulo', $event)" />
+      </div>
+
+      <div class="campos">
+        <div class="campo">
+          <label for="intervalo">Dias livres entre serviços</label>
+          <input id="intervalo" type="number" min="0" max="30"
+                 [ngModel]="config()['intervaloMinimo']" (ngModelChange)="mudar('intervaloMinimo', $event)" />
+          <p class="ajuda">
+            2 significa que quem tirou domingo só volta na quarta. Só é furado quando não há mais
+            ninguém daquela escala disponível — e o painel avisa quando isso acontece.
+          </p>
+        </div>
+
+        <div class="campo">
+          <label for="horizonte">Quantos dias gerar à frente</label>
+          <input id="horizonte" type="number" min="1" max="365"
+                 [ngModel]="config()['horizonteDias']" (ngModelChange)="mudar('horizonteDias', $event)" />
+          <p class="ajuda">O botão "Aplicar atualização" preenche de hoje até hoje + este número.</p>
+        </div>
+      </div>
+
+      <label class="marcavel">
+        <input type="checkbox"
+               [ngModel]="config()['permitirTrocas'] !== 'false'"
+               (ngModelChange)="mudar('permitirTrocas', $event ? 'true' : 'false')" />
+        Permitir troca de serviço na edição do dia
+      </label>
+      <p class="ajuda">
+        Com isso ligado, o brigada pode pôr um militar no lugar de outro mantendo a folga no titular.
+      </p>
+
+      <label class="marcavel espaco">
+        <input type="checkbox"
+               [ngModel]="config()['trocaRetroativa'] === 'true'"
+               (ngModelChange)="mudar('trocaRetroativa', $event ? 'true' : 'false')" />
+        Permitir troca em dia que já passou
+      </label>
+      <p class="ajuda">
+        Normalmente <strong>desligado</strong>: a escala dos dias passados é o histórico de
+        folga de todo mundo, e mexer nela muda a conta de quem já tirou serviço. Ligue para
+        acertar o que ficou errado no começo de uso e <strong>desligue quando acabar</strong> —
+        enquanto estiver ligado, as páginas de troca avisam.
+      </p>
+
+      <label class="marcavel espaco">
+        <input type="checkbox"
+               [ngModel]="config()['feriadosNacionais'] !== 'false'"
+               (ngModelChange)="mudar('feriadosNacionais', $event ? 'true' : 'false')" />
+        Reconhecer os feriados nacionais automaticamente
+      </label>
+      <p class="ajuda">
+        Os feriados nacionais — inclusive os móveis, como Carnaval, Sexta-feira Santa e
+        Corpus Christi — entram como dia sem expediente todo ano, sem cadastro. Feriados
+        municipais e estaduais você cadastra no Calendário, e qualquer feriado pode ser
+        cancelado marcando o dia como escala preta.
+      </p>
+
+      <h3 class="secao-titulo">O que a tropa pode consultar</h3>
+      <div class="campo">
+        <label for="vis">Janela da tela pública</label>
+        <select id="vis" [ngModel]="config()['visibilidadePublica']"
+                (ngModelChange)="mudar('visibilidadePublica', $event)">
+          <option value="TRES_MESES">Mês anterior, atual e próximo (padrão)</option>
+          <option value="MES_ATUAL">Somente o mês corrente</option>
+          <option value="SEMANA_ATUAL">Somente a semana corrente</option>
+          <option value="PERIODO">Apenas um período que eu definir</option>
+        </select>
+        <p class="ajuda">
+          A tela da tropa sempre abre na semana corrente. Esta opção limita até onde ela
+          deixa navegar — fora da janela, nenhum nome é entregue.
+        </p>
+      </div>
+
+      @if (config()['visibilidadePublica'] === 'PERIODO') {
+        <div class="campos">
+          <div class="campo">
+            <label for="vi">Do dia</label>
+            <input id="vi" type="date" [ngModel]="config()['visibilidadeInicio']"
+                   (ngModelChange)="mudar('visibilidadeInicio', $event)" />
+          </div>
+          <div class="campo">
+            <label for="vf">Até o dia</label>
+            <input id="vf" type="date" [ngModel]="config()['visibilidadeFim']"
+                   (ngModelChange)="mudar('visibilidadeFim', $event)" />
+          </div>
+        </div>
+      }
+
+      <div class="linha acoes-salvar">
+        <button class="btn btn-primario" (click)="salvar()">Salvar parâmetros</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="cartao">
+    <div class="cartao-cabeca"><h2>Minha senha</h2></div>
+    <div class="cartao-corpo">
+      <div class="campos">
+        <div class="campo">
+          <label for="sa">Senha atual</label>
+          <input id="sa" type="password" autocomplete="current-password"
+                 [ngModel]="senhaAtual()" (ngModelChange)="senhaAtual.set($event)" />
+        </div>
+        <div class="campo">
+          <label for="sn">Nova senha</label>
+          <input id="sn" type="password" autocomplete="new-password"
+                 [ngModel]="novaSenha()" (ngModelChange)="novaSenha.set($event)" />
+        </div>
+        <div class="campo">
+          <label for="sc">Confirme a nova senha</label>
+          <input id="sc" type="password" autocomplete="new-password"
+                 [ngModel]="confirmaSenha()" (ngModelChange)="confirmaSenha.set($event)" />
+        </div>
+      </div>
+      <div class="linha acoes-salvar">
+        <button class="btn" (click)="trocarSenha()">Alterar senha</button>
+      </div>
+    </div>
+  </section>
+}
+
+<section class="cartao">
+  <div class="cartao-cabeca"><h2>📄 Previsão de Escala (documento assinado)</h2></div>
+  <div class="cartao-corpo">
+    <p class="pequeno suave">
+      O que sai no papel quando alguém clica em <strong>Previsão para assinatura</strong> na tela
+      da tropa. O período é semanal e começa no dia escolhido abaixo — numa OM pode ser a
+      quinta-feira.
+    </p>
+
+    <div class="grade-campos">
+      <div class="campo">
+        <label for="pl1">Cabeçalho — 1ª linha</label>
+        <input id="pl1" type="text" maxlength="160"
+               [ngModel]="config()['previsaoLinha1']" (ngModelChange)="mudar('previsaoLinha1', $event)" />
+      </div>
+      <div class="campo">
+        <label for="pl2">2ª linha</label>
+        <input id="pl2" type="text" maxlength="160"
+               [ngModel]="config()['previsaoLinha2']" (ngModelChange)="mudar('previsaoLinha2', $event)" />
+      </div>
+      <div class="campo">
+        <label for="pl3">3ª linha (nome da OM)</label>
+        <input id="pl3" type="text" maxlength="160"
+               [ngModel]="config()['previsaoLinha3']" (ngModelChange)="mudar('previsaoLinha3', $event)" />
+      </div>
+      <div class="campo">
+        <label for="pl4">4ª linha</label>
+        <input id="pl4" type="text" maxlength="160"
+               [ngModel]="config()['previsaoLinha4']" (ngModelChange)="mudar('previsaoLinha4', $event)" />
+      </div>
+  </div>
+
+  <div class="campo">
+    <label for="pobs">Observação (sai abaixo do cabeçalho)</label>
+    <textarea id="pobs" rows="2" maxlength="400"
+              [ngModel]="config()['previsaoObs']" (ngModelChange)="mudar('previsaoObs', $event)"></textarea>
+  </div>
+
+  <div class="grade-campos">
+    <div class="campo">
+      <label for="pdia">A semana da previsão começa na</label>
+      <select id="pdia" [ngModel]="config()['previsaoDiaInicial']"
+              (ngModelChange)="mudar('previsaoDiaInicial', $event)">
+        <option value="0">domingo</option>
+        <option value="1">segunda-feira</option>
+        <option value="2">terça-feira</option>
+        <option value="3">quarta-feira</option>
+        <option value="4">quinta-feira</option>
+        <option value="5">sexta-feira</option>
+        <option value="6">sábado</option>
+      </select>
+    </div>
+    <div class="campo">
+      <label for="pnum">Número da previsão</label>
+      <input id="pnum" type="number" min="1" max="999"
+             [ngModel]="config()['previsaoNumero']" (ngModelChange)="mudar('previsaoNumero', $event)" />
+    </div>
+    <div class="campo">
+      <label for="pnums">…referente à semana que começa em</label>
+      <input id="pnums" type="date"
+             [ngModel]="config()['previsaoNumeroSemana']"
+             (ngModelChange)="mudar('previsaoNumeroSemana', $event)" />
+    </div>
+  </div>
+  <p class="minusculo fraco">
+    Informe o número <strong>uma vez</strong>, junto da semana a que ele pertence: as demais
+    semanas são numeradas por contagem, para frente e para trás. Ex.: 47 para a semana de
+    19/11/2026.
+  </p>
+
+  <h3>Quem assina</h3>
+  <div class="grade-campos">
+    <div class="campo">
+      <label for="bnome">Nome, como sai no documento</label>
+      <input id="bnome" type="text" maxlength="120" placeholder="FULANO - 1º Sgt"
+             [ngModel]="config()['brigadaNome']" (ngModelChange)="mudar('brigadaNome', $event)" />
+    </div>
+    <div class="campo">
+      <label for="bfunc">Função</label>
+      <input id="bfunc" type="text" maxlength="120"
+             [ngModel]="config()['brigadaFuncao']" (ngModelChange)="mudar('brigadaFuncao', $event)" />
+    </div>
+  </div>
+
+  <div class="linha acoes-salvar">
+    <button class="btn btn-primario" (click)="salvar()">Salvar parâmetros</button>
+  </div>
+  </div>
+</section>

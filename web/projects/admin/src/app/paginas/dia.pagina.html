@@ -1,0 +1,323 @@
+<div class="entre cabecalho">
+  <div>
+    <h1>Escala do dia</h1>
+    <p class="suave pequeno">
+      Ajuste à mão quem tira cada serviço. O que você salvar aqui fica travado e não é desfeito
+      pela geração automática.
+    </p>
+  </div>
+  <div class="linha">
+    <button class="btn" (click)="navegar(-1)" aria-label="Dia anterior">‹</button>
+    <input type="date" class="seletor-data" [ngModel]="data()" (ngModelChange)="mudarData($event)" />
+    <button class="btn" (click)="navegar(1)" aria-label="Próximo dia">›</button>
+  </div>
+</div>
+
+@if (carregando()) {
+  <div class="cartao carregando">Carregando…</div>
+} @else if (dia(); as d) {
+  <div class="cartao faixa-dia" [class.vermelho]="d.dia.tipo === 'VERMELHA'">
+    <div>
+      <strong class="data-grande">{{ dataBr(d.data) }}</strong>
+      <span class="suave"> · {{ nomeDoDia(d.data) }}</span>
+    </div>
+    <span class="selo" [class.selo-vermelha]="d.dia.tipo === 'VERMELHA'" [class.selo-preta]="d.dia.tipo === 'PRETA'">
+      escala {{ d.dia.tipo === 'VERMELHA' ? 'vermelha' : 'preta' }}
+    </span>
+    @if (d.dia.excecao) {
+      <span class="selo selo-aviso">alterado{{ d.dia.descricao ? ': ' + d.dia.descricao : '' }}</span>
+    }
+    <span class="crescer"></span>
+    <button class="btn btn-p" (click)="abrirBoletim()" title="Monta o texto do Boletim Interno deste dia">
+      🗒️ Copiar para BI
+    </button>
+    @if (auth.ehAdmin()) {
+      <button class="btn btn-p btn-sutil" (click)="destravar()">Destravar dia</button>
+    }
+    @if (temMudanca()) {
+      <button class="btn btn-p" (click)="descartar()">Descartar</button>
+    }
+    <button class="btn btn-primario" (click)="salvar()" [disabled]="!temMudanca() || salvando()">
+      {{ salvando() ? 'Salvando…' : 'Salvar o dia' }}
+    </button>
+  </div>
+
+  <details class="cartao ajuda-dia">
+    <summary>O que se faz nesta tela (e o que se faz nas outras)</summary>
+    <div class="cartao-corpo">
+      <div class="destaque">
+        Esta tela <strong>confere</strong> o dia: quem está em cada função, as vagas em aberto e
+        o Boletim. <strong>Quem entra de serviço se define na
+        <a routerLink="/visao-geral">Visualização geral</a></strong> — clicando na célula do
+        militar, ou no lápis do dia para preencher a coluna inteira — e pela geração automática.
+        Aqui ficam as duas coisas que são do próprio dia: o <strong>texto</strong> de vaga sem
+        militar nomeado e a <strong>rendição</strong>.
+      </div>
+      <p>
+        <strong>Trocar quem tira o serviço</strong> — use
+        <a routerLink="/trocas">Trocas de serviço</a>, que registra o pedido e o aceite, ou a
+        Visualização geral, para corrigir direto.
+      </p>
+      <p>
+        <strong>Rendição</strong> — o militar sai no meio do serviço (passou mal, foi chamado) e
+        outro assume. Clique em <em>Rendição</em> na linha, escolha quem assumiu e diga para quem
+        a folga conta: para o titular, para quem rendeu, ou <strong>para os dois</strong>. Os dois
+        nomes aparecem na escala, e nenhum dos dois pode pegar outro serviço no mesmo dia.
+      </p>
+      <p>
+        <strong>Troca combinada entre dois militares</strong> — quando um tira o serviço do outro
+        de propósito, use a tela de <a routerLink="/trocas">Trocas de serviço</a>: lá o pedido fica
+        registrado com o aceite dos dois responsáveis. Troca aceita aparece aqui com o sinal ⇄ e
+        a folga continua contando para o titular.
+      </p>
+      <p>
+        <strong>Vaga sem militar nomeado</strong> — clique em <em>texto</em> na linha e escreva o
+        que deve sair na tabela, como “A Cargo da 3ª Cia”. A vaga fica ocupada e não zera folga
+        de ninguém.
+      </p>
+      <p>
+        <strong>Vaga a cargo de uma companhia</strong> — quando a função é repartida, cada
+        bloco mostra de quem é a responsabilidade. O sargenteante só mexe no bloco da
+        companhia dele; os demais aparecem como somente leitura. Para trocar um militar de
+        uma companhia por um de outra, use a tela de <em>Trocas</em>.
+      </p>
+      <p>
+        <strong>Função fora da folga</strong> — o Anotador, por exemplo. Ela não é preenchida
+        pela geração automática e não altera a folga de ninguém; você escolhe à mão. Mesmo
+        assim, quem estiver nela não pode estar em outro serviço no mesmo dia.
+      </p>
+    </div>
+  </details>
+
+  @for (f of funcoesAtivas(); track f.funcaoId) {
+    <section class="cartao funcao" [class.bloqueada]="!f.podeEditar">
+      <div class="cartao-cabeca">
+        <h2>{{ f.nome }}</h2>
+        <span class="selo" [class.selo-vermelha]="f.tipoEscala === 'VERMELHA'"
+              [class.selo-preta]="f.tipoEscala === 'PRETA'" [class.selo-corrida]="f.tipoEscala === 'CORRIDA'">
+          {{ f.tipoEscala | lowercase }}
+        </span>
+        @if (f.exigeHabilitacao) { <span class="selo selo-aviso">só habilitados</span> }
+        @if (!f.contaFolga) {
+          <span class="selo selo-aviso" title="Preenchida só à mão; não zera folga de ninguém">
+            fora da folga
+          </span>
+        }
+        @if (f.intervaloMinimo !== null) {
+          <span class="selo selo-corrida" title="Intervalo próprio desta função">
+            {{ f.intervaloMinimo }} dia(s) de intervalo
+          </span>
+        }
+        <span class="crescer"></span>
+        <span class="minusculo fraco">{{ contarLancados(f) }} de {{ contarPrevistos(f) }} vaga(s)</span>
+        @if (!f.podeEditar) { <span class="selo selo-preta">somente leitura</span> }
+      </div>
+
+      <div class="cartao-corpo">
+        @for (g of f.grupos; track chaveDoGrupo(g)) {
+          <div class="grupo-posto" [class.alheio]="!g.podeEditar">
+            <div class="cabeca-posto">
+              <strong>{{ g.postoAbrev }}</strong>
+              @if (g.rotulo) {
+                <span class="minusculo fraco">{{ g.rotulo }}</span>
+              }
+              @if (g.companhia) {
+                <span class="selo selo-corrida" title="Vaga a cargo desta companhia">
+                  a cargo da {{ g.companhia }}
+                </span>
+              }
+              <span class="minusculo fraco">{{ g.previsto }} por dia</span>
+              @if (!g.podeEditar && g.companhia) {
+                <span class="selo selo-preta" title="Vaga de outra companhia">outra companhia</span>
+              }
+              <span class="crescer"></span>
+              @if (g.podeEditar && podeUsarTexto(g)) {
+                <button class="btn btn-p btn-sutil"
+                        (click)="adicionarLinha(f.funcaoId, chaveDoGrupo(g))"
+                        title="Acrescentar uma linha de texto, como “A Cargo da 3ª Cia”">
+                  + texto
+                </button>
+              }
+            </div>
+
+            @for (l of g.linhas; track $index) {
+              <div class="linha-lancamento" [class.modo-texto]="l.textoLivre !== null">
+                @if (l.textoLivre !== null) {
+                  <input
+                    class="campo-principal"
+                    type="text"
+                    maxlength="120"
+                    placeholder="Ex.: A Cargo da 3ª Cia"
+                    [ngModel]="l.textoLivre"
+                    (ngModelChange)="mudarLinha(f.funcaoId, chaveDoGrupo(g), $index, { textoLivre: $event })"
+                    [disabled]="!g.podeEditar"
+                  />
+                  <span class="selo selo-preta" title="Esta vaga não zera folga de ninguém">sem militar nomeado</span>
+                } @else {
+                  <!-- Quem está de serviço é só leitura aqui: quem escala é a
+                       Visualização geral (célula ou editor do dia) e a geração.
+                       Esta tela é para conferir o dia, pôr texto e lançar
+                       rendição. -->
+                  <span class="campo-principal nome-escalado">
+                    @if (l.militarId) {
+                      <strong>{{ nomeDe(l.militarId) }}</strong>
+                    } @else {
+                      <span class="vaga-aberta">— vaga em aberto —</span>
+                    }
+                  </span>
+
+                  @if (candidato(l.militarId); as c) {
+                    <span class="sinais">
+                      @if (c.dispensado) { <span class="selo selo-perigo" [title]="c.motivoDispensa || ''">dispensado</span> }
+                      @if (c.habilitadoMotorista) { <span class="selo selo-ok">hab.</span> }
+                      <span class="minusculo fraco">{{ c.ordemAntiguidade }}º do posto</span>
+                    </span>
+                  }
+
+                  @if (l.militarId && f.contaFolga && g.podeEditar) {
+                    <button
+                      class="btn btn-p btn-rendicao"
+                      [class.ativa]="!!l.militarRendicaoId"
+                      (click)="alternarRendicao(f.funcaoId, chaveDoGrupo(g), $index)"
+                      [title]="l.militarRendicaoId
+                        ? 'Rendido por ' + nomeDe(l.militarRendicaoId)
+                        : 'Outro militar assumiu este serviço no meio do dia'"
+                    >
+                      @if (l.militarRendicaoId) {
+                        ⇌ {{ nomeDe(l.militarRendicaoId) }}
+                      } @else {
+                        Rendição
+                      }
+                    </button>
+                  }
+
+                  @if (f.contaFolga) {
+                    <label class="marcavel zera" title="Desmarque para este serviço não zerar folga nenhuma">
+                      <input
+                        type="checkbox"
+                        [ngModel]="l.zeraFolga"
+                        (ngModelChange)="mudarLinha(f.funcaoId, chaveDoGrupo(g), $index, { zeraFolga: $event })"
+                        [disabled]="!g.podeEditar || !l.militarId"
+                      />
+                      zera folga
+                    </label>
+                  } @else {
+                    <span class="minusculo fraco zera">não zera folga</span>
+                  }
+
+
+                }
+
+                @if (g.podeEditar && l.textoLivre !== null) {
+                  <button class="btn btn-p btn-sutil" (click)="removerLinha(f.funcaoId, chaveDoGrupo(g), $index)"
+                          aria-label="Remover a linha de texto">✕</button>
+                }
+              </div>
+              @if (l.militarFolgaId) {
+                <p class="minusculo nota-troca">
+                  Troca: <strong>{{ nomeDe(l.militarId) }}</strong> tira o serviço e aparece na
+                  escala, mas a folga continua contando para <strong>{{ nomeDe(l.militarFolgaId) }}</strong>.
+                </p>
+              }
+
+              @if (rendicaoEstaAberta(f.funcaoId, chaveDoGrupo(g), $index)) {
+                <div class="painel-rendicao">
+                  <p class="minusculo">
+                    <strong>Rendição.</strong> Quando o militar sai no meio do serviço e outro
+                    assume, os dois aparecem na escala. Escolha quem assumiu e para quem a folga
+                    conta.
+                  </p>
+                  <seletor-busca
+                    textoVazio="— sem rendição —"
+                    rotuloAcessivel="Escolher quem rendeu o serviço"
+                    [opcoes]="opcoesRendicao(f, g, l.militarId)"
+                    [valor]="l.militarRendicaoId"
+                    (valorChange)="definirRendicao(f.funcaoId, chaveDoGrupo(g), $index, $event)"
+                  />
+                  @if (l.militarRendicaoId) {
+                    <div class="escolha-folga">
+                      <span class="minusculo fraco">A folga conta para:</span>
+                      <label class="marcavel minusculo">
+                        <input type="radio" [checked]="(l.folgaRendicao ?? 'TITULAR') === 'TITULAR'"
+                               (change)="definirFolgaDaRendicao(f.funcaoId, chaveDoGrupo(g), $index, 'TITULAR')" />
+                        {{ nomeDe(l.militarFolgaId ?? l.militarId) }}
+                      </label>
+                      <label class="marcavel minusculo">
+                        <input type="radio" [checked]="l.folgaRendicao === 'RENDICAO'"
+                               (change)="definirFolgaDaRendicao(f.funcaoId, chaveDoGrupo(g), $index, 'RENDICAO')" />
+                        {{ nomeDe(l.militarRendicaoId) }}
+                      </label>
+                      <label class="marcavel minusculo">
+                        <input type="radio" [checked]="l.folgaRendicao === 'AMBOS'"
+                               (change)="definirFolgaDaRendicao(f.funcaoId, chaveDoGrupo(g), $index, 'AMBOS')" />
+                        os dois
+                      </label>
+                    </div>
+                    <p class="minusculo nota-troca">{{ textoFolgaRendicao(l) }}</p>
+                  }
+                  <button class="btn btn-p btn-sutil"
+                          (click)="alternarRendicao(f.funcaoId, chaveDoGrupo(g), $index)">
+                    fechar
+                  </button>
+                </div>
+              }
+            } @empty {
+              <p class="minusculo fraco sem-vaga">Nenhuma vaga deste posto nesta função hoje.</p>
+            }
+          </div>
+        } @empty {
+          <p class="vazio">
+            Esta função não tem vagas para a escala {{ f.tipoEscala | lowercase }}.
+            Defina as vagas em “Funções de serviço”.
+          </p>
+        }
+      </div>
+    </section>
+  }
+
+  @if (!funcoesAtivas().length) {
+    <div class="cartao vazio">
+      Nenhuma função tem vaga para a escala {{ d.dia.tipo === 'VERMELHA' ? 'vermelha' : 'preta' }} de hoje.
+      Defina as vagas em “Funções de serviço”.
+    </div>
+  }
+
+  @if (funcoesSemVaga().length) {
+    <details class="cartao sem-vagas">
+      <summary>
+        {{ funcoesSemVaga().length }} função(ões) sem vaga para a escala
+        {{ d.dia.tipo === 'VERMELHA' ? 'vermelha' : 'preta' }} de hoje
+      </summary>
+      <div class="cartao-corpo">
+        <p class="pequeno suave">
+          Estas funções existem, mas não têm militares previstos para hoje. Para usá-las,
+          defina a quantidade em “Funções de serviço”. As marcadas como
+          <em>não ocorre hoje</em> são serviços eventuais: o dia de hoje não está entre os
+          que o brigada marcou em <em>Funções → Dias</em>.
+        </p>
+        <ul class="lista-sem-vaga">
+          @for (f of funcoesSemVaga(); track f.funcaoId) {
+            <li>
+              {{ f.nome }}
+              <span class="selo" [class.selo-vermelha]="f.tipoEscala === 'VERMELHA'"
+                    [class.selo-preta]="f.tipoEscala === 'PRETA'" [class.selo-corrida]="f.tipoEscala === 'CORRIDA'">
+                {{ f.tipoEscala | lowercase }}
+              </span>
+              @if (f.somenteDiasMarcados && !f.ocorreHoje) {
+                <span class="selo selo-aviso">não ocorre hoje</span>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    </details>
+  }
+}
+
+@if (boletimAberto()) {
+  <boletim-modal
+    [boletim]="boletim()"
+    [carregando]="boletimCarregando()"
+    (fechar)="boletimAberto.set(false)"
+  />
+}

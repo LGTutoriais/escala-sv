@@ -1,0 +1,109 @@
+<div class="entre cabecalho">
+  <div>
+    <h1>Calendário</h1>
+    <p class="suave pequeno">
+      Dia de semana é escala preta, fim de semana é vermelha, e os feriados nacionais já
+      entram sozinhos todo ano. Clique num dia para trocar — é assim que se cadastra um
+      feriado municipal ou se cancela um nacional.
+    </p>
+  </div>
+  <div class="linha">
+    <button class="btn" (click)="navegar(-1)" aria-label="Mês anterior">‹</button>
+    <input type="month" [ngModel]="mes()" (ngModelChange)="mudarMes($event)" class="seletor-mes" />
+    <button class="btn" (click)="navegar(1)" aria-label="Próximo mês">›</button>
+  </div>
+</div>
+
+@if (carregando()) {
+  <div class="cartao carregando">Carregando…</div>
+} @else {
+  <div class="cartao">
+    <div class="cartao-cabeca">
+      <h2>{{ nomeDoMes(mes()) }}</h2>
+      <span class="crescer"></span>
+      <span class="legenda-mini">
+        <i class="amostra amostra-preta"></i> preta
+        <i class="amostra amostra-vermelha"></i> vermelha
+        <span class="selo selo-aviso">alterado</span>
+        <span class="selo selo-corrida">feriado nacional</span>
+      </span>
+    </div>
+    <div class="grade-mes">
+      @for (nome of diasDaSemana; track nome) {
+        <div class="cabeca-semana">{{ nome }}</div>
+      }
+      @for (semana of semanas(); track $index) {
+        @for (dia of semana; track $index) {
+          @if (dia) {
+            <button
+              class="celula-dia"
+              [class.vermelha]="dia.tipo === 'VERMELHA'"
+              [class.alterado]="dia.excecao"
+              [class.hoje]="dia.data === hoje"
+              (click)="abrir(dia)"
+            >
+              <span class="numero">{{ numeroDoDia(dia) }}</span>
+              <span class="tipo minusculo">{{ dia.tipo === 'VERMELHA' ? 'vermelha' : 'preta' }}</span>
+              @if (dia.feriado) {
+                <span class="feriado minusculo" [class.cancelado]="dia.feriadoCancelado">
+                  {{ dia.feriado }}{{ dia.feriadoCancelado ? ' (com expediente)' : '' }}
+                </span>
+              }
+              @if (dia.descricao) {
+                <span class="nota minusculo">{{ dia.descricao }}</span>
+              }
+            </button>
+          } @else {
+            <div class="celula-vazia"></div>
+          }
+        }
+      }
+    </div>
+  </div>
+}
+
+@if (editando(); as e) {
+  <div class="cortina" (click)="editando.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>{{ dataBr(e.dia.data) }}</h2>
+        <button class="btn btn-sutil" (click)="editando.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        @if (e.dia.feriado) {
+          <div class="aviso aviso-info pequeno">
+            <strong>{{ e.dia.feriado }}</strong> — feriado nacional{{ e.dia.feriadoMovel ? ' (data móvel)' : '' }},
+            reconhecido automaticamente todo ano. Para ter expediente neste dia, marque como
+            escala preta; para voltar ao normal, use “Voltar ao padrão”.
+          </div>
+        }
+        <p class="pequeno suave">
+          Por padrão, este dia é
+          <strong>{{ e.dia.padrao === 'VERMELHA' ? 'escala vermelha' : 'escala preta' }}</strong>{{ e.dia.feriado ? ', por ser feriado' : '' }}.
+        </p>
+        <div class="escolha-tipo">
+          <button class="btn opcao" [class.btn-primario]="e.tipo === 'PRETA'" (click)="mudarTipo('PRETA')">
+            Escala preta — dia com expediente
+          </button>
+          <button class="btn opcao" [class.btn-perigo]="e.tipo === 'VERMELHA'" (click)="mudarTipo('VERMELHA')">
+            Escala vermelha — dia sem expediente
+          </button>
+        </div>
+        @if (e.tipo !== e.dia.padrao) {
+          <div class="campo">
+            <label for="desc">Motivo (aparece como "alterado")</label>
+            <input id="desc" type="text" placeholder="Feriado de Finados, ponto facultativo…"
+                   [ngModel]="e.descricao" (ngModelChange)="mudarDescricao($event)" />
+          </div>
+        }
+      </div>
+      <div class="modal-pe">
+        @if (e.dia.excecao) {
+          <button class="btn btn-sutil" (click)="restaurar(e.dia)">Voltar ao padrão</button>
+        }
+        <button class="btn" (click)="editando.set(null)">Cancelar</button>
+        <button class="btn btn-primario" (click)="salvar()">Salvar</button>
+      </div>
+    </div>
+  </div>
+}

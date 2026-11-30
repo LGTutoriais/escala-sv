@@ -1,0 +1,97 @@
+.sb {
+  position: relative;
+  width: 100%;
+}
+
+.sb-campo {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: 100%;
+  padding: 0.32rem 0.45rem;
+  font: inherit;
+  font-size: 0.86rem;
+  text-align: left;
+  color: inherit;
+  background: var(--superficie, #fff);
+  border: 1px solid var(--borda, #cbd5e1);
+  border-radius: 4px;
+  cursor: pointer;
+
+  &:disabled { opacity: 0.55; cursor: not-allowed; }
+  &:hover:not(:disabled) { border-color: var(--primario, #1d4ed8); }
+}
+
+.sb-valor {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sb-vazio { color: var(--texto-fraco, #64748b); }
+.sb-seta { font-size: 0.7rem; opacity: 0.7; }
+
+.sb-painel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 2px);
+  left: 0;
+  min-width: 100%;
+  max-width: 22rem;
+  background: var(--superficie, #fff);
+  border: 1px solid var(--borda, #cbd5e1);
+  border-radius: 4px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 18%);
+}
+
+.sb-busca {
+  width: 100%;
+  padding: 0.35rem 0.45rem;
+  font: inherit;
+  font-size: 0.86rem;
+  border: 0;
+  border-bottom: 1px solid var(--borda, #cbd5e1);
+  border-radius: 4px 4px 0 0;
+  background: transparent;
+  color: inherit;
+
+  &:focus { outline: 2px solid var(--primario, #1d4ed8); outline-offset: -2px; }
+}
+
+.sb-lista {
+  margin: 0;
+  padding: 0.15rem 0;
+  max-height: 15rem;
+  overflow-y: auto;
+  list-style: none;
+
+  li {
+    padding: 0.3rem 0.5rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+    line-height: 1.25;
+
+    &:hover { background: var(--superficie-2, #eef1f5); }
+  }
+
+  .sb-marcada { font-weight: 700; background: var(--superficie-2, #eef1f5); }
+
+  .sb-desabilitada {
+    opacity: 0.5;
+    cursor: not-allowed;
+    &:hover { background: transparent; }
+  }
+
+  .sb-nada {
+    color: var(--texto-fraco, #64748b);
+    cursor: default;
+    &:hover { background: transparent; }
+  }
+}
+
+.sb-rotulo { display: block; }
+.sb-detalhe {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--texto-fraco, #64748b);
+}

@@ -1,0 +1,402 @@
+<header class="topo gee">
+  <div class="topo-conteudo">
+    <div class="marca">
+      <h1>{{ dados()?.titulo || 'Escala de Serviço' }}</h1>
+      @if (dados()?.publicadoEm) {
+        <span class="minusculo publicado">Atualizada em {{ dataHoraBr(dados()!.publicadoEm) }}</span>
+      } @else if (!carregando()) {
+        <span class="minusculo publicado">Escala ainda não publicada</span>
+      }
+    </div>
+    <button class="btn btn-previsao" (click)="abrirPrevisao()">Minha previsão</button>
+    <button class="btn btn-previsao" (click)="abrirDocumento()">
+      📄 Previsão para assinatura
+    </button>
+  </div>
+  <div class="linha-sinal"></div>
+</header>
+
+<main class="conteudo">
+  @if (erro()) {
+    <div class="aviso aviso-erro">{{ erro() }}</div>
+  }
+
+  @if (carregando()) {
+    <div class="cartao carregando">Carregando a escala…</div>
+  } @else if (dados(); as d) {
+    <nav class="navegacao">
+      <div class="linha-nav">
+        <button class="btn" (click)="semanaAnterior()" [disabled]="!podeSemanaAnterior()"
+                aria-label="Semana anterior">‹</button>
+        <div class="titulo-periodo">
+          @if (modo() === 'SEMANA') {
+            <strong>Semana de {{ diaMes(semanaFoco() || d.semanaAtual) }} a
+              {{ diaMes(somarDias(semanaFoco() || d.semanaAtual, 6)) }}</strong>
+            <span class="minusculo fraco">{{ nomeDoMes(d.mes) }}</span>
+          } @else {
+            <strong>{{ nomeDoMes(d.mes) }}</strong>
+            <span class="minusculo fraco">mês inteiro</span>
+          }
+        </div>
+        <button class="btn" (click)="semanaSeguinte()" [disabled]="!podeSemanaSeguinte()"
+                aria-label="Próxima semana">›</button>
+      </div>
+
+      <div class="linha-nav opcoes">
+        @if (!ehSemanaCorrente() || modo() === 'MES') {
+          <button class="btn btn-p" (click)="voltarParaHoje()">Voltar para esta semana</button>
+        }
+        @if (modo() === 'SEMANA') {
+          <button class="btn btn-p" (click)="modo.set('MES')">Ver o mês inteiro</button>
+        } @else {
+          <button class="btn btn-p" (click)="modo.set('SEMANA')">Ver só uma semana</button>
+          <button class="btn btn-p" (click)="voltarMes()" [disabled]="!podeVoltar()">‹ mês anterior</button>
+          <button class="btn btn-p" (click)="avancarMes()" [disabled]="!podeAvancar()">próximo mês ›</button>
+        }
+      </div>
+
+      @if (d.janela.politica !== 'TRES_MESES') {
+        <p class="minusculo fraco aviso-janela">
+          @if (d.janela.politica === 'SEMANA_ATUAL') { A consulta está liberada só para a semana corrente. }
+          @else if (d.janela.politica === 'MES_ATUAL') { A consulta está liberada só para o mês corrente. }
+          @else { A consulta está liberada de {{ dataBr(d.janela.de) }} a {{ dataBr(d.janela.ate) }}. }
+        </p>
+      }
+    </nav>
+
+    @if (!d.funcoes.length) {
+      <div class="cartao vazio">Nenhuma função de serviço cadastrada ainda.</div>
+    }
+
+    @for (semana of semanasVisiveis(); track semana.inicio) {
+      @if (semana) {
+        <section class="cartao semana" [class.para-impressao]="semanaImpressa() === semana.inicio">
+          <div class="cartao-cabeca">
+            <h3>Semana de {{ diaMes(semana.inicio) }} a {{ diaMes(semana.fim) }}</h3>
+            <span class="crescer"></span>
+            <button class="btn btn-p sem-impressao" (click)="gerarPdf(semana.inicio)">
+              Gerar PDF desta semana
+            </button>
+          </div>
+
+          <div class="cabecalho-impressao">
+            <h1>{{ d.titulo }}</h1>
+            <p class="periodo">
+              Semana de {{ dataBr(semana.inicio) }} a {{ dataBr(semana.fim) }}
+            </p>
+            <p class="minusculo">
+              @if (d.publicadoEm) { Escala publicada em {{ dataHoraBr(d.publicadoEm) }}. }
+              Impresso em {{ agora() }}.
+            </p>
+          </div>
+          <div class="rolavel">
+            <table class="grade">
+              <thead>
+                <tr>
+                  <th class="col-funcao">Função</th>
+                  @for (dia of semana.dias; track dia.data) {
+                    <th
+                      class="col-dia"
+                      [class.dia-vermelho]="dia.tipo === 'VERMELHA'"
+                      [class.fora-do-mes]="!dia.doMes"
+                      [class.dia-hoje]="dia.hoje"
+                      [class.dia-destacado]="dia.data === diaDestacado()"
+                    >
+                      <span class="dia-nome">{{ nomeDoDia(dia.data, true) }}</span>
+                      <span class="dia-numero">{{ diaMes(dia.data) }}</span>
+                      @if (dia.feriado) {
+                        <span class="minusculo marca-feriado" [title]="dia.feriado">{{ dia.feriado }}</span>
+                      }
+                      @if (dia.excecao) {
+                        <span class="minusculo marca-excecao">alterado</span>
+                      }
+                      @if (dia.visivel) {
+                        <button class="btn-bi sem-impressao" (click)="abrirBoletim(dia.data)"
+                                [title]="'Boletim Interno de ' + dataBr(dia.data)"
+                                [attr.aria-label]="'Copiar para o BI o dia ' + dataBr(dia.data)">🗒️</button>
+                      }
+                    </th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (funcao of d.funcoes; track funcao.id) {
+                  <tr>
+                    <th scope="row" class="col-funcao">
+                      {{ funcao.nome }}
+                      @if (funcao.sistema === 'CORRIDA') {
+                        <span class="selo selo-corrida">corrida</span>
+                      }
+                    </th>
+                    @for (dia of semana.dias; track dia.data) {
+                      <td
+                        class="celula"
+                        [class.dia-vermelho]="dia.tipo === 'VERMELHA'"
+                        [class.fora-do-mes]="!dia.doMes"
+                        [class.dia-hoje]="dia.hoje"
+                        [class.dia-destacado]="dia.data === diaDestacado()"
+                      >
+                        @for (m of militaresDe(dia, funcao.id); track $index) {
+                          @if (m.textoLivre) {
+                            <span class="militar texto-livre" [title]="m.textoLivre">
+                              <span class="nome">{{ m.textoLivre }}</span>
+                            </span>
+                          } @else {
+                            <span class="militar" [title]="tituloDoMilitar(m)">
+                              <span class="posto">{{ m.postoAbrev }}</span>
+                              <span class="nome">{{ m.nomeGuerra }}</span>
+                              @if (m.trocaCom) {
+                                <span class="troca" aria-label="troca de serviço">⇄</span>
+                              }
+                              @if (m.rendidoPor) {
+                                <!-- Rendição: o serviço foi assumido no meio do dia, e os dois
+                                     nomes importam para quem procura quem estava de serviço. -->
+                                <span class="rendicao" aria-label="serviço rendido">⇌</span>
+                                <span class="nome rendeu">{{ m.rendidoPor }}</span>
+                              }
+                            </span>
+                          }
+                        } @empty {
+                          <span class="sem-escala">{{ dia.visivel ? '—' : '·' }}</span>
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    }
+
+    <footer class="legenda">
+      <span class="item-legenda"><i class="amostra amostra-preta"></i> Escala preta — dia com expediente</span>
+      <span class="item-legenda"><i class="amostra amostra-vermelha"></i> Escala vermelha — dia sem expediente</span>
+      <span class="item-legenda"><span class="troca">⇄</span> troca de serviço</span>
+      <span class="item-legenda"><i class="amostra amostra-texto"></i> serviço a cargo de uma fração</span>
+      <span class="item-legenda"><span class="marca-feriado">feriado</span> feriado nacional</span>
+    </footer>
+  }
+
+</main>
+
+<footer class="credito">{{ credito }}</footer>
+
+@if (boletimAberto()) {
+  <boletim-modal
+    [boletim]="boletim()"
+    [carregando]="boletimCarregando()"
+    (fechar)="boletimAberto.set(false)"
+  />
+}
+
+@if (painelAberto()) {
+  <div class="cortina" (click)="fecharPainel()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>Minha previsão de serviço</h2>
+        <button class="btn btn-sutil" (click)="fecharPainel()" aria-label="Fechar">✕</button>
+      </div>
+
+      <div class="modal-corpo">
+        @if (carregandoPrevisao()) {
+          <div class="carregando">Consultando…</div>
+        } @else if (previsao(); as p) {
+          <div class="entre cabeca-previsao">
+            <h3>{{ p.militar.postoAbrev }} {{ p.militar.nomeGuerra }}</h3>
+            <button class="btn btn-p" (click)="voltarParaBusca()">Procurar outro</button>
+          </div>
+          @if (p.militar.companhia) {
+            <p class="pequeno suave">{{ p.militar.companhia }}</p>
+          }
+
+          <h4 class="titulo-bloco">Dias de folga que você tem hoje</h4>
+          @if (p.militar.sistemaEscala === 'CORRIDA') {
+            <!-- Quem está em escala corrida tem uma contagem só: mostrar as três
+                 daria a entender que ele acumula folga em três lugares. -->
+            <div class="folgas">
+              <div class="folga">
+                <span class="selo selo-corrida">Geral</span>
+                <strong>{{ textoFolga(p.folgas.CORRIDA.dias) }}</strong>
+                <span class="minusculo fraco">de folga</span>
+              </div>
+            </div>
+            <p class="minusculo fraco">
+              Você concorre em <strong>escala corrida</strong>: todos os seus serviços contam
+              numa conta só, qualquer que seja o dia.
+            </p>
+          } @else {
+            <div class="folgas">
+              <div class="folga">
+                <span class="selo selo-preta">Preta</span>
+                <strong>{{ textoFolga(p.folgas.PRETA.dias) }}</strong>
+                <span class="minusculo fraco">de folga</span>
+              </div>
+              <div class="folga">
+                <span class="selo selo-vermelha">Vermelha</span>
+                <strong>{{ textoFolga(p.folgas.VERMELHA.dias) }}</strong>
+                <span class="minusculo fraco">de folga</span>
+              </div>
+            </div>
+            <p class="minusculo fraco">
+              A conta é em <strong>dias da própria escala</strong>: dia sem expediente não
+              acumula folga preta, e dia de expediente não acumula folga vermelha. Uma não mexe
+              na outra.
+            </p>
+          }
+
+          <h4 class="titulo-bloco">Próximos serviços</h4>
+          @if (p.proximos.length) {
+            <ul class="proximos">
+              @for (s of p.proximos; track s.data) {
+                <li>
+                  <span class="proximo-data mono">{{ dataBr(s.data) }}</span>
+                  <span class="proximo-dia suave">{{ nomeDoDia(s.data) }}</span>
+                  <span class="crescer">
+                    {{ s.funcao }}
+                    @if (s.cobrindo) { <span class="troca" title="cobrindo outro militar">⇄</span> }
+                  </span>
+                  <span
+                    class="selo"
+                    [class.selo-vermelha]="s.tipoEscala === 'VERMELHA'"
+                    [class.selo-preta]="s.tipoEscala === 'PRETA'"
+                    [class.selo-corrida]="s.tipoEscala === 'CORRIDA'"
+                  >{{ s.tipoEscala | lowercase }}</span>
+                  <span class="minusculo fraco em-dias">{{ textoEmDias(s.emDias) }}</span>
+                  @if (podeIrPara(s.data)) {
+                    <button class="btn btn-p btn-ir" (click)="irParaServico(s.data)"
+                            [title]="'Abrir a escala na semana de ' + dataBr(s.data)">
+                      Ver na escala
+                    </button>
+                  } @else {
+                    <span class="minusculo fraco" title="A consulta está liberada só para o período que o brigada publicou.">
+                      fora do período liberado
+                    </span>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="vazio">Nenhum serviço previsto para este militar na escala publicada.</p>
+          }
+        } @else {
+          <div class="campo">
+            <label for="busca">Procure pelo nome de guerra</label>
+            <input
+              id="busca"
+              type="text"
+              placeholder="Ex.: SILVA, 3º Sgt, 1ª Cia"
+              [ngModel]="busca()"
+              (ngModelChange)="busca.set($event)"
+              autocomplete="off"
+            />
+          </div>
+          <ul class="lista-militares">
+            @for (m of resultadosBusca(); track m.id) {
+              <li>
+                <button class="linha-militar" (click)="escolherMilitar(m)">
+                  <span class="posto">{{ m.postoAbrev }}</span>
+                  <span class="crescer nome">{{ m.nomeGuerra }}</span>
+                  <span class="minusculo fraco">{{ m.companhia }}</span>
+                </button>
+              </li>
+            } @empty {
+              <li class="vazio">Nenhum militar encontrado.</li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+@if (docAberto()) {
+  <div class="cortina-doc sem-impressao" (click)="fecharDocumento()"></div>
+  <div class="janela-doc" role="dialog" aria-label="Previsão de Escala">
+    <div class="barra-doc sem-impressao">
+      <button class="btn btn-p" (click)="mudarSemanaDoc(-1)">‹ semana anterior</button>
+      <input type="date" [ngModel]="docInicio()" (ngModelChange)="irParaSemanaDoc($event)" />
+      <button class="btn btn-p" (click)="mudarSemanaDoc(1)">próxima semana ›</button>
+      <span class="crescer"></span>
+      <button class="btn btn-primario" (click)="imprimirDocumento()">🖨️ Gerar PDF</button>
+      <button class="btn btn-p" (click)="fecharDocumento()">Fechar</button>
+    </div>
+
+    @if (docCarregando()) {
+      <p class="carregando">Montando a previsão…</p>
+    } @else if (docPrevisao(); as p) {
+      <div class="folha-previsao">
+        <header class="cab-previsao">
+          @for (linha of p.cabecalho; track $index) {
+            <div class="linha-cab">{{ linha }}</div>
+          }
+          <div class="titulo-previsao">
+            PREVISÃO DE ESCALA{{ p.numero ? ' NR ' + p.numero : '' }}
+            - PARA O PERÍODO {{ periodoPrevisao(p) }}
+          </div>
+        </header>
+
+        @if (p.observacao) {
+          <p class="obs-previsao">{{ p.observacao }}</p>
+        }
+
+        <table class="tabela-previsao">
+          <thead>
+            <tr>
+              <th class="col-servico">SERVIÇO</th>
+              <th class="col-efetivo">
+                <span class="efetivo-girado">EFETIVO</span>
+              </th>
+              @for (dia of p.dias; track dia.data) {
+                <th [class.dia-vermelho]="dia.tipo === 'VERMELHA'">
+                  <div class="data-doc">{{ dataDaPrevisao(dia.data) }}</div>
+                  <div class="semana-doc">{{ diaDaPrevisao(dia.diaSemana) }}</div>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of p.servicos; track s.funcaoId) {
+              <tr>
+                <th scope="row" class="col-servico">{{ s.rotulo }}</th>
+                <td class="col-efetivo">{{ s.efetivo ? (s.efetivo < 10 ? '0' + s.efetivo : s.efetivo) : '' }}</td>
+                @for (celula of s.celulas; track $index) {
+                  <td class="cel-doc" [class.cel-vermelha]="p.dias[$index].tipo === 'VERMELHA'">
+                    @if (!celula.length) {
+                      <span class="vazio-doc">-</span>
+                    }
+                    @for (item of celula; track $index) {
+                      <div class="item-doc">
+                        @if (item.texto) {
+                          <span class="texto-doc">{{ item.texto }}</span>
+                        } @else {
+                          <span class="titular-doc">{{ item.titular }}</span>
+                          @if (item.substituto) {
+                            <span class="substituto-doc">({{ item.substituto }})</span>
+                          }
+                        }
+                      </div>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <footer class="pe-previsao">
+          <p class="atualizada">Atualizada em {{ dataPorExtenso(hojeIso()) }}</p>
+          @if (p.brigadaNome) {
+            <p class="assinatura-nome">{{ p.brigadaNome }}</p>
+            <p class="assinatura-funcao">{{ p.brigadaFuncao }}</p>
+          } @else {
+            <p class="assinatura-vazia sem-impressao">
+              Informe o nome de quem assina em Parâmetros → Previsão de Escala.
+            </p>
+          }
+        </footer>
+      </div>
+    }
+  </div>
+}

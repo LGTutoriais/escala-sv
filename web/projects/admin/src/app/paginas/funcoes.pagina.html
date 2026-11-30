@@ -1,0 +1,540 @@
+<div class="entre cabecalho">
+  <div>
+    <h1>Funções de serviço</h1>
+    <p class="suave pequeno">
+      Arraste para ordenar. A ordem importa: as funções do topo são preenchidas primeiro.
+    </p>
+  </div>
+  <button class="btn btn-primario" (click)="novo()">Nova função</button>
+</div>
+
+@if (carregando()) {
+  <div class="cartao carregando">Carregando…</div>
+} @else {
+  <div class="cartao">
+    <div class="lista" cdkDropList (cdkDropListDropped)="aoSoltar($event)">
+      @for (f of funcoes(); track f.id) {
+        <div class="item-arrastavel linha-lista" cdkDrag>
+          <span class="puxador" cdkDragHandle aria-label="Arrastar">⠿</span>
+          <span class="posicao mono">{{ $index + 1 }}º</span>
+          <span class="crescer dados-funcao">
+            <strong>{{ f.nome }}</strong>
+            <span class="selos">
+              @if (f.sistema === 'CORRIDA') {
+                <span class="selo selo-corrida">corrida</span>
+              } @else {
+                <span class="selo selo-preta">preta/vermelha</span>
+              }
+              @if (f.exigeHabilitacao) { <span class="selo selo-aviso">só habilitados</span> }
+              @if (f.preferenciaAntiguidade === 'ANTIGO') { <span class="selo selo-ok">puxa os antigos</span> }
+              @if (f.preferenciaAntiguidade === 'MODERNO') { <span class="selo selo-ok">fica com os modernos</span> }
+              @if (textoIntervalo(f); as ti) { <span class="selo selo-corrida">{{ ti }}</span> }
+              @if (f.maisAntigoQueFuncaoId) {
+                <span class="selo" [title]="'Quem tira esta função é mais antigo que quem tira ' + nomeDaFuncao(f.maisAntigoQueFuncaoId)">
+                  mais antigo que {{ nomeDaFuncao(f.maisAntigoQueFuncaoId) }}
+                </span>
+              }
+              @if (!f.contaFolga) { <span class="selo selo-aviso">fora da folga</span> }
+              @if (f.secaoBI === 'EXTERNA') { <span class="selo selo-corrida">BI: externa</span> }
+              @if (f.secaoBI === 'OCULTA') { <span class="selo selo-preta">fora do BI</span> }
+              @if (f.mostrarVazioBI) { <span class="selo selo-preta">sai vazia no BI</span> }
+              @if (f.somenteDiasMarcados || (f.periodos ?? []).length) {
+                <span class="selo selo-corrida">{{ resumoDias(f) }}</span>
+              }
+              @if (resumoPeriodos(f); as rp) {
+                <span class="selo selo-aviso">{{ rp }}</span>
+              }
+              @if (!f.ativo) { <span class="selo selo-aviso">inativa</span> }
+            </span>
+            <span class="minusculo fraco bloco">
+              {{ resumoVagas(f) }}
+              @if (resumoConcorrentes(f); as rc) { <span class="separador">·</span> {{ rc }} }
+            </span>
+          </span>
+          <div class="acoes-linha">
+            <button class="btn btn-p" (click)="abrirVagas(f)">Vagas</button>
+            <button class="btn btn-p" (click)="abrirDias(f)">📅 Quando ocorre</button>
+            <button class="btn btn-p" (click)="abrirConcorrentes(f)">Concorrentes</button>
+            <button class="btn btn-p" (click)="editar(f)">Editar</button>
+            <button class="btn btn-p btn-sutil" (click)="remover(f)">Remover</button>
+          </div>
+        </div>
+      } @empty {
+        <div class="vazio">Nenhuma função cadastrada.</div>
+      }
+    </div>
+  </div>
+}
+
+@if (editando(); as f) {
+  <div class="cortina" (click)="editando.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>{{ f.id ? 'Editar função' : 'Nova função' }}</h2>
+        <button class="btn btn-sutil" (click)="editando.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <div class="campo">
+          <label for="nome">Nome da função</label>
+          <input id="nome" type="text" placeholder="Comandante da Guarda"
+                 [ngModel]="f.nome" (ngModelChange)="mudar('nome', $event)" />
+        </div>
+
+        <div class="campo">
+          <label for="sistema">Sistema de escala</label>
+          <select id="sistema" [ngModel]="f.sistema" (ngModelChange)="mudar('sistema', $event)">
+            <option value="PRETA_VERMELHA">Preta e vermelha — segue o calendário</option>
+            <option value="CORRIDA">Corrida — ignora se é dia útil ou fim de semana</option>
+          </select>
+          <p class="ajuda">
+            Na corrida, a folga é contada numa terceira conta, separada da preta e da vermelha.
+          </p>
+        </div>
+
+        <div class="campo">
+          <label for="pref">Antiguidade dentro do serviço do dia</label>
+          <select id="pref" [ngModel]="f.preferenciaAntiguidade" (ngModelChange)="mudar('preferenciaAntiguidade', $event)">
+            <option value="INDIFERENTE">Indiferente — decide pela folga</option>
+            <option value="ANTIGO">Puxa os mais antigos (motorista, plantão)</option>
+            <option value="MODERNO">Fica com os mais modernos (sentinela)</option>
+          </select>
+          <p class="ajuda">
+            Quem entra de serviço no dia continua sendo decidido pela folga. Esta opção define,
+            entre os que já estão escalados, quem fica em qual função.
+          </p>
+        </div>
+
+        <div class="campo">
+          <label for="intv">Dias livres entre serviços só nesta função</label>
+          <input id="intv" type="number" min="0" max="30" placeholder="usar o valor geral"
+                 [ngModel]="f.intervaloMinimo" (ngModelChange)="mudar('intervaloMinimo', $event)" />
+          <p class="ajuda">
+            Deixe vazio para seguir o valor geral dos parâmetros. Preencha quando esta função
+            precisar rodar com um intervalo diferente — por exemplo 1 dia, por ter efetivo
+            próprio pequeno — sem afrouxar as demais funções.
+          </p>
+        </div>
+
+        <div class="campo">
+          <label for="hier">Precisa ser mais antigo que o escalado em</label>
+          <select id="hier" [ngModel]="f.maisAntigoQueFuncaoId ?? ''"
+                  (ngModelChange)="mudar('maisAntigoQueFuncaoId', $event === '' ? null : +$event)">
+            <option value="">— nenhuma —</option>
+            @for (o of outrasFuncoes(); track o.id) {
+              <option [value]="o.id">{{ o.nome }}</option>
+            }
+          </select>
+          <p class="ajuda">
+            Hierarquia de serviço: quem tira esta função tem de ser mais antigo que quem tira a
+            escolhida, no mesmo dia. É o caso do <strong>Sargento de Dia</strong>, que comanda o
+            Comandante da Guarda, e do <strong>Cabo de Dia</strong> sobre o Cabo da Guarda.
+            A geração respeita; troca de serviço pode inverter, e aí o Painel avisa em vez de
+            impedir.
+          </p>
+        </div>
+
+        <label class="marcavel">
+          <input type="checkbox" [ngModel]="f.exigeHabilitacao" (ngModelChange)="mudar('exigeHabilitacao', $event)" />
+          Só militares com habilitação para dirigir concorrem
+        </label>
+        <label class="marcavel espaco">
+          <input type="checkbox" [ngModel]="f.contaFolga" (ngModelChange)="mudar('contaFolga', $event)" />
+          Esta função entra no sistema de folga
+        </label>
+        <p class="ajuda">
+          Desmarque para a função ficar de fora da automação, como o Anotador: ela não é
+          preenchida pela geração automática, não zera a folga de ninguém e não conta para o
+          intervalo entre serviços. O militar continua sem poder acumular dois serviços no
+          mesmo dia.
+        </p>
+        <label class="marcavel espaco">
+          <input type="checkbox" [ngModel]="f.ativo" (ngModelChange)="mudar('ativo', $event)" />
+          Função ativa
+        </label>
+
+        <h3 class="secao-titulo">No Boletim Interno</h3>
+        <div class="campos">
+          <div class="campo">
+            <label for="rbi">Como sai no boletim</label>
+            <input id="rbi" type="text" maxlength="120" placeholder="Cmt Gd da OM"
+                   [ngModel]="f.rotuloBI" (ngModelChange)="mudar('rotuloBI', $event)" />
+            <p class="ajuda">Em branco, usa o nome da função.</p>
+          </div>
+          <div class="campo">
+            <label for="sbi">Seção</label>
+            <select id="sbi" [ngModel]="f.secaoBI" (ngModelChange)="mudar('secaoBI', $event)">
+              <option value="EXTERNA">Externa — serviço fora do batalhão</option>
+              <option value="INTERNA">Interna</option>
+              <option value="OCULTA">Não publicar no boletim</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="obi">Ordem no boletim</label>
+            <input id="obi" type="number" min="0" max="9999"
+                   [ngModel]="f.ordemBI" (ngModelChange)="mudar('ordemBI', $event)" />
+            <p class="ajuda">Menor vem primeiro. É independente da ordem de preenchimento.</p>
+          </div>
+        </div>
+        <label class="marcavel">
+          <input type="checkbox" [ngModel]="f.mostrarVazioBI"
+                 (ngModelChange)="mudar('mostrarVazioBI', $event)" />
+          Publicar a linha mesmo sem ninguém escalado
+        </label>
+        <p class="ajuda">
+          É o caso dos serviços de sobreaviso, que aparecem no boletim com o campo em branco.
+        </p>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="editando.set(null)">Cancelar</button>
+        <button class="btn btn-primario" (click)="salvar()">Salvar</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (vagasDe(); as f) {
+  <div class="cortina" (click)="vagasDe.set(null)">
+    <div class="modal largo" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>Vagas de {{ f.nome }}</h2>
+        <button class="btn btn-sutil" (click)="vagasDe.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <p class="pequeno suave">
+          A quantidade é da <b>função</b>, não do posto: sentinela são 9, e quem tira esses 9
+          pode ser Sd EV, Sd EP ou uma mistura — marque todos os postos que podem preencher a
+          linha e mude essa marcação quando a época do ano mudar, sem mexer no número.
+          Para repartir a responsabilidade, use mais de uma linha, uma por companhia — é o
+          “2 a cargo da 2ª Cia e 3 a cargo da 1ª Cia”.
+        </p>
+        @if (porDiaDaSemana(f)) {
+          <div class="destaque destaque-alerta">
+            ⚠ Este serviço está configurado <strong>por dia da semana</strong> em
+            <a routerLink="/sentinelas">Sentinelas e Plantões</a> — a cota muda de um dia para o
+            outro. Esta janela só sabe editar cota por <em>tipo de dia</em>: salvando aqui, a
+            divisão por dia da semana é <strong>substituída</strong>. Para mexer nas cotas por
+            dia, use a outra tela; aqui mexa só nos postos e no rótulo da linha.
+          </div>
+        }
+
+        <div class="rolavel">
+          <table class="tabela-vagas">
+            <thead>
+              <tr>
+                <th>Postos que podem preencher</th>
+                <th>A cargo de</th>
+                @if (f.sistema === 'CORRIDA') {
+                  <th class="col-qtd">Por dia</th>
+                } @else {
+                  <th class="col-qtd">Escala preta</th>
+                  <th class="col-qtd">Escala vermelha</th>
+                }
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (linha of linhasVaga(); track linha.chave) {
+                <tr>
+                  <td>
+                    <input class="rotulo-vaga" type="text" maxlength="60"
+                           placeholder="Nome da linha (opcional)"
+                           [ngModel]="linha.rotulo ?? ''"
+                           (ngModelChange)="mudarVaga(linha.chave, 'rotulo', $event)" />
+                    <div class="postos-vaga">
+                      @for (p of postos(); track p.id) {
+                        <label class="chip-posto"
+                               [class.marcado]="linha.postoIds.includes(p.id)">
+                          <input type="checkbox" [checked]="linha.postoIds.includes(p.id)"
+                                 (change)="alternarPosto(linha.chave, p.id)" />
+                          <span>{{ p.abreviacao }}</span>
+                        </label>
+                      }
+                    </div>
+                    @if (!linha.postoIds.length) {
+                      <span class="minusculo aviso-vaga">
+                        Sem posto marcado esta linha não escala ninguém.
+                      </span>
+                    }
+                  </td>
+                  <td>
+                    <select [ngModel]="linha.companhia"
+                            (ngModelChange)="mudarVaga(linha.chave, 'companhia', $event)">
+                      <option value="">Qualquer companhia</option>
+                      @for (c of companhias(); track c) {
+                        <option [ngValue]="c">{{ c }}</option>
+                      }
+                    </select>
+                  </td>
+                  @if (f.sistema === 'CORRIDA') {
+                    <td><input type="number" min="0" max="200" [ngModel]="linha.qtdCorrida"
+                               (ngModelChange)="mudarVaga(linha.chave, 'qtdCorrida', $event)" /></td>
+                  } @else {
+                    <td><input type="number" min="0" max="200" [ngModel]="linha.qtdPreta"
+                               (ngModelChange)="mudarVaga(linha.chave, 'qtdPreta', $event)" /></td>
+                    <td><input type="number" min="0" max="200" [ngModel]="linha.qtdVermelha"
+                               (ngModelChange)="mudarVaga(linha.chave, 'qtdVermelha', $event)" /></td>
+                  }
+                  <td>
+                    <button class="btn btn-p btn-sutil" (click)="removerVaga(linha.chave)"
+                            aria-label="Remover linha">✕</button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="vazio">Nenhuma vaga. Adicione uma linha abaixo.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="linha acoes-vaga">
+          <button class="btn btn-p" (click)="adicionarVaga()">+ Adicionar vaga</button>
+          <span class="minusculo fraco">
+            Linha com quantidade zerada ou sem posto marcado é descartada ao salvar. Vaga
+            “a cargo de” uma companhia só aceita militar dela, e só o sargenteante dela pode
+            mexer. Entre os marcados, quem entra sai pela folga e, na hora de decidir a função,
+            pela antiguidade.
+          </span>
+        </div>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="vagasDe.set(null)">Cancelar</button>
+        <button class="btn btn-primario" (click)="salvarVagas()">Salvar vagas</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (concorrentesDe(); as f) {
+  <div class="cortina" (click)="concorrentesDe.set(null)">
+    <div class="modal largo" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>Quem concorre a {{ f.nome }}</h2>
+        <button class="btn btn-sutil" (click)="concorrentesDe.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <p class="pequeno suave">
+          Marque quem pode ser escalado nesta função. Use os filtros para tratar um posto ou
+          uma companhia inteira de uma vez.
+        </p>
+
+        <div class="campos filtros-concorrentes">
+          <div class="campo">
+            <label for="fb">Procurar</label>
+            <input id="fb" type="text" placeholder="nome, posto, companhia…"
+                   [ngModel]="filtroBusca()" (ngModelChange)="filtroBusca.set($event)" autocomplete="off" />
+          </div>
+          <div class="campo">
+            <label for="fp">Posto</label>
+            <select id="fp" [ngModel]="filtroPosto()" (ngModelChange)="filtroPosto.set($event)">
+              <option value="todos">Todos</option>
+              @for (p of postos(); track p.id) {
+                <option [ngValue]="p.id">{{ p.nome }}</option>
+              }
+            </select>
+          </div>
+          <div class="campo">
+            <label for="fc">Companhia</label>
+            <select id="fc" [ngModel]="filtroCia()" (ngModelChange)="filtroCia.set($event)">
+              <option value="todas">Todas</option>
+              @for (c of companhias(); track c) {
+                <option [ngValue]="c">{{ c }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        @if (f.vagas?.length) {
+          <label class="marcavel">
+            <input type="checkbox" [ngModel]="soPostosPrevistos()"
+                   (ngModelChange)="soPostosPrevistos.set($event)" />
+            Mostrar só os postos que têm vaga nesta função
+          </label>
+        }
+
+        <div class="linha entre acoes-selecao">
+          <span class="pequeno">
+            Listados: <strong>{{ listadosConcorrendo() }}</strong> de
+            {{ militaresFiltrados().length }} concorrem
+            <span class="fraco minusculo">
+              · no efetivo todo: {{ totalConcorrendo() }} de {{ totalAtivos() }}
+            </span>
+          </span>
+          <span class="linha">
+            <button class="btn btn-p" (click)="marcarListados(true)">Marcar os listados</button>
+            <button class="btn btn-p btn-sutil" (click)="marcarListados(false)">Desmarcar os listados</button>
+          </span>
+        </div>
+
+        <div class="lista-selecao">
+          @for (m of militaresFiltrados(); track m.id) {
+            <label class="marcavel linha-selecao">
+              <input type="checkbox" [ngModel]="!!concorre()[m.id]"
+                     (ngModelChange)="alternarConcorrente(m.id, $event)" />
+              <span class="posto-sel">{{ m.posto?.abreviacao }}</span>
+              <span class="crescer">{{ m.nomeGuerra }}</span>
+              @if (f.exigeHabilitacao && !m.habilitadoMotorista) {
+                <span class="selo selo-aviso" title="Esta função exige habilitação para dirigir">sem habilitação</span>
+              }
+              <span class="minusculo fraco">{{ m.companhia }}</span>
+            </label>
+          } @empty {
+            <p class="vazio">Nenhum militar com esses filtros.</p>
+          }
+        </div>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="concorrentesDe.set(null)">Cancelar</button>
+        <button class="btn btn-primario" (click)="salvarConcorrentes()">Salvar quem concorre</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (diasDe(); as f) {
+  <div class="cortina" (click)="fecharDias()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>Quando {{ f.nome }} ocorre</h2>
+        <button class="btn btn-sutil" (click)="fecharDias()">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <label class="linha-opcao">
+          <input type="checkbox" [ngModel]="soDiasMarcados()"
+                 (ngModelChange)="soDiasMarcados.set($event)" />
+          <span>
+            <strong>Este serviço acontece só em dias marcados</strong>
+            <span class="minusculo fraco bloco">
+              É o caso do serviço externo, que cai em poucos dias do mês. Desmarcado, a
+              função volta a ser escalada todo dia, como as internas.
+            </span>
+          </span>
+        </label>
+
+        @if (soDiasMarcados()) {
+          <div class="navegacao-mes">
+            <button class="btn btn-p btn-sutil" (click)="mudarMesDias(-1)">‹</button>
+            <strong>{{ nomeDoMes(mesDias()) }}</strong>
+            <button class="btn btn-p btn-sutil" (click)="mudarMesDias(1)">›</button>
+            <span class="crescer"></span>
+            <span class="minusculo fraco">
+              {{ diasMarcados().length }} dia(s) marcado(s) ao todo
+            </span>
+          </div>
+
+          <div class="grade-dias">
+            @for (nome of diasDaSemana; track nome) {
+              <div class="cabeca-semana">{{ nome }}</div>
+            }
+            @for (celula of celulasDoMes(); track $index) {
+              @if (celula) {
+                <button class="celula-marcavel"
+                        [class.marcado]="diasMarcados().includes(celula)"
+                        [class.fds]="ehFimDeSemana(celula)"
+                        (click)="alternarDia(celula)">
+                  {{ +celula.slice(8) }}
+                </button>
+              } @else {
+                <div class="celula-vazia"></div>
+              }
+            }
+          </div>
+
+          @if (diasDoMesAberto().length) {
+            <p class="minusculo fraco">
+              Neste mês: {{ listaDoMes() }}
+            </p>
+          } @else {
+            <p class="minusculo aviso-vaga">
+              Nenhum dia marcado em {{ nomeDoMes(mesDias()) }} — o serviço não será escalado
+              em nenhum dia deste mês.
+            </p>
+          }
+
+          <div class="linha">
+            <button class="btn btn-p btn-sutil" (click)="limparMes()">
+              Limpar os dias deste mês
+            </button>
+          </div>
+        } @else {
+          <p class="pequeno suave">
+            A função está escalada <strong>todo dia</strong>, conforme as vagas definidas para a
+            escala preta e para a vermelha — salvo nos períodos abaixo.
+          </p>
+        }
+
+        <hr class="separador-modal" />
+
+        <h3>Períodos</h3>
+        <p class="pequeno suave">
+          Para ligar e desligar o serviço por época, sem mexer nas vagas.
+          <strong>Suspenso</strong> é o serviço que existe mas não acontece naquele intervalo
+          (efetivo em operação, reforma). <strong>Só neste período</strong> é o serviço que
+          existe apenas em certas épocas — o Auxiliar do Cabo da Guarda, escalado somente em
+          época de curso.
+        </p>
+
+        @if (linhasPeriodo().length) {
+          <div class="rolavel">
+            <table class="tabela-periodos">
+              <thead>
+                <tr><th>O que vale</th><th>De</th><th>Até</th><th>Motivo</th><th></th></tr>
+              </thead>
+              <tbody>
+                @for (p of linhasPeriodo(); track p.chave) {
+                  <tr>
+                    <td>
+                      <select [ngModel]="p.tipo" (ngModelChange)="mudarPeriodo(p.chave, 'tipo', $event)">
+                        <option value="SUSPENSO">Suspenso — não ocorre</option>
+                        <option value="SOMENTE">Só neste período — ocorre apenas aqui</option>
+                      </select>
+                    </td>
+                    <td>
+                      <input type="date" [ngModel]="p.dataInicio"
+                             (ngModelChange)="mudarPeriodo(p.chave, 'dataInicio', $event)" />
+                    </td>
+                    <td>
+                      <input type="date" [ngModel]="p.dataFim"
+                             (ngModelChange)="mudarPeriodo(p.chave, 'dataFim', $event)" />
+                    </td>
+                    <td>
+                      <input type="text" maxlength="160" placeholder="curso de cabos, Op PERSEU…"
+                             [ngModel]="p.motivo"
+                             (ngModelChange)="mudarPeriodo(p.chave, 'motivo', $event)" />
+                    </td>
+                    <td>
+                      <button class="btn btn-p btn-sutil" (click)="removerPeriodo(p.chave)"
+                              aria-label="Remover período">✕</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="minusculo fraco">Nenhum período. O serviço segue a regra acima.</p>
+        }
+
+        <div class="linha acoes-vaga">
+          <button class="btn btn-p" (click)="adicionarPeriodo('SUSPENSO')">
+            + Suspender por um período
+          </button>
+          <button class="btn btn-p" (click)="adicionarPeriodo('SOMENTE')">
+            + Só ocorre num período
+          </button>
+        </div>
+
+        @if (temPeriodoSomente()) {
+          <div class="destaque">
+            Com um período <strong>“só neste período”</strong>, o serviço passa a ocorrer
+            <em>apenas</em> dentro dele (e nos dias marcados, se houver). Fora disso, não é
+            escalado nem cobrado na conferência.
+          </div>
+        }
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="fecharDias()">Cancelar</button>
+        <button class="btn btn-primario" (click)="salvarDias()">Salvar dias</button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,498 @@
+<div class="entre cabecalho">
+  <div>
+    <h1>Visualização geral</h1>
+    <p class="suave pequeno">
+      Um bloco por serviço, um militar por linha, um dia por coluna. Em cada cruzamento, os
+      dias de folga daquele militar na escala daquele dia — ou um <b>X</b> quando ele está de
+      serviço. Clique numa célula para escalar, tirar da escala ou corrigir a folga.
+    </p>
+  </div>
+</div>
+
+<div class="filtros barra-mes">
+  <button class="btn btn-p" (click)="mudarMes(-1)">‹ mês anterior</button>
+  <strong>{{ nomeDoMes(mes()) }}</strong>
+  <button class="btn btn-p" (click)="mudarMes(1)">próximo mês ›</button>
+  <input type="month" [ngModel]="mes()" (ngModelChange)="irParaMes($event)" />
+  <span class="crescer"></span>
+  <label class="marcavel minusculo">
+    <input type="checkbox" [ngModel]="soComMovimento()"
+           (ngModelChange)="soComMovimento.set($event)" />
+    esconder serviços sem movimento
+    @if (escondidas()) { <span class="fraco">({{ escondidas() }})</span> }
+  </label>
+</div>
+
+<div class="legenda-visao">
+  <span><i class="amostra am-servico"></i> serviço que conta a folga</span>
+  <span><i class="amostra am-troca"></i> tirando no lugar de outro</span>
+  <span><i class="amostra am-dispensa"></i> fora da escala</span>
+  <span><i class="amostra am-apresentacao"></i> dia da apresentação</span>
+  <span><i class="amostra am-outra"></i> de serviço em outro</span>
+  <span><i class="amostra am-proibido"></i> impedido</span>
+  <span><i class="amostra am-vermelha"></i> dia de escala vermelha</span>
+  <span class="fraco">
+    número = dias de folga · <strong>X</strong> = a folga deste serviço é dele ·
+    <strong>T</strong> = tirou no lugar de outro, a folga é do titular ·
+    <strong>R</strong> = rendeu o serviço · — = ainda sem contagem nesse dia
+  </span>
+</div>
+
+@if (carregando()) {
+  <div class="cartao carregando">Montando a planilha…</div>
+} @else if (dados(); as d) {
+  @for (bloco of blocos(); track bloco.funcaoId) {
+    <section class="cartao bloco-visao">
+      <div class="cartao-cabeca">
+        <h2>{{ bloco.nome }}</h2>
+        @if (bloco.postos.length) {
+          <span class="selo selo-preta">{{ bloco.postos.join(' / ') }}</span>
+        }
+        @if (bloco.escalaCorrida) { <span class="selo selo-corrida">escala corrida</span> }
+        @if (!bloco.contaFolga) { <span class="selo selo-aviso">fora da folga</span> }
+        <span class="crescer"></span>
+        <span class="minusculo fraco">{{ bloco.militares.length }} militar(es)</span>
+        <!-- Refazer a distribuição deste serviço com as folgas de agora. Do
+             gerente: mexe na escala de todas as companhias que concorrem. -->
+        @if (bloco.contaFolga) {
+          <button class="btn btn-p"
+                  title="Regerar a escala deste serviço a partir de um dia, com as folgas de agora"
+                  (click)="abrirRefazer(bloco)">↻ Regerar Escala</button>
+        }
+      </div>
+
+      <div class="rolavel-planilha">
+        <table class="planilha">
+          <thead>
+            <tr>
+              <th class="fixa fixa-1">Posto</th>
+              <th class="fixa fixa-2">Nome de guerra</th>
+              <th class="fixa fixa-3">Companhia</th>
+              <th class="fixa fixa-4" title="Quantidade de serviços no ano, de qualquer função">Qtde SV</th>
+              @for (dia of d.dias; track dia.data) {
+                <th class="col-dia"
+                    [class.dia-vermelho]="dia.tipo === 'VERMELHA'"
+                    [class.dia-hoje]="dia.data === hoje"
+                    [title]="dataBr(dia.data) + (dia.feriado ? ' — ' + dia.feriado : '')">
+                  {{ +dia.data.slice(8) }}
+                  <!-- Editar a coluna inteira: é o caminho para transcrever a
+                       planilha antiga sem clicar célula por célula. -->
+                  <button class="lapis-dia" (click)="abrirEditorDia(bloco, $index)"
+                          [attr.aria-label]="'Editar o dia ' + dataBr(dia.data)"
+                          [title]="'Editar as folgas de ' + dataBr(dia.data)">✎</button>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of bloco.militares; track m.militarId) {
+              <tr>
+                <th class="fixa fixa-1 mono">{{ m.postoAbrev }}</th>
+                <th class="fixa fixa-2 nome">{{ m.nomeGuerra }}</th>
+                <td class="fixa fixa-3 minusculo">{{ m.companhia || '—' }}</td>
+                <td class="fixa fixa-4 mono">{{ m.svNoAno }}</td>
+                @for (dia of d.dias; track dia.data) {
+                  <td class="cel {{ classeDaCelula(bloco, m, m.celulas[$index], dia.data) }}"
+                      [class.dia-hoje]="dia.data === hoje"
+                      [class.editavel]="m.podeEditar"
+                      [title]="tituloDaCelula(bloco, m, m.celulas[$index], dia.data)"
+                      (click)="abrir(bloco, m, $index)">
+                    {{ textoDaCelula(m, m.celulas[$index], dia.data) }}
+                    @if (dispensaEm(m, dia.data)) { <span class="lapis">✎</span> }
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr>
+                <td [attr.colspan]="4 + d.dias.length" class="vazio">
+                  Nenhum militar concorre a este serviço. Defina os postos em
+                  <em>Funções de serviço → Vagas</em>.
+                </td>
+              </tr>
+            }
+            <tr class="linha-total">
+              <th class="fixa fixa-1"></th>
+              <th class="fixa fixa-2">escalados / previsto</th>
+              <td class="fixa fixa-3"></td>
+              <td class="fixa fixa-4"></td>
+              @for (dia of d.dias; track dia.data) {
+                <td class="cel mono"
+                    [class.falta]="lancados(bloco, $index) < bloco.previsto[$index]"
+                    [class.dia-hoje]="dia.data === hoje">
+                  {{ bloco.previsto[$index] ? lancados(bloco, $index) + '/' + bloco.previsto[$index] : '' }}
+                </td>
+              }
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  } @empty {
+    <div class="cartao vazio">
+      Nenhum serviço com movimento em {{ nomeDoMes(mes()) }}. Desmarque o filtro acima para
+      ver todos.
+    </div>
+  }
+}
+
+@if (editorDia(); as e) {
+  <div class="cortina" (click)="fecharEditorDia()">
+    <div class="modal modal-largo" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>{{ e.bloco.nome }} — {{ dataBr(e.data) }}</h2>
+        <button class="btn btn-sutil" (click)="fecharEditorDia()">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <p class="pequeno">
+          {{ nomeDoDia(e.data) }} · escala {{ e.tipo.toLowerCase() }} ·
+          {{ e.linhas.length }} militar(es)
+        </p>
+        <div class="destaque">
+          Os campos já vêm com a folga que cada um tem neste dia. Mude o que precisar e salve de
+          uma vez. <strong>Digite 0 para pôr de serviço</strong> neste dia; um número maior que
+          zero grava aquela folga — e, se ele estava de serviço, também o tira de lá. Campo
+          deixado vazio não mexe em nada.
+        </div>
+
+        @if (naoAplicadas().length) {
+          <div class="aviso aviso-erro">
+            <strong>{{ naoAplicadas().length }} folga(s) não chegaram ao número pedido.</strong>
+            A folga é a data do último serviço: se houver serviço mais recente que a data
+            calculada, é ele que manda na conta. As linhas abaixo mostram qual serviço está no
+            caminho.
+            @if (daParaLimpar()) {
+              <div class="linha">
+                <button class="btn btn-p btn-perigo" [disabled]="salvando()"
+                        (click)="salvarColunaDoDia(true)">
+                  Apagar esses serviços e aplicar os números
+                </button>
+              </div>
+            }
+          </div>
+        }
+
+        <div class="rolavel rolavel-editor">
+          <table>
+            <thead>
+              <tr>
+                <th>Posto</th><th>Nome de guerra</th><th>Companhia</th>
+                <th class="col-num">Folga</th><th>O que vai acontecer</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of e.linhas; track l.militarId; let i = $index) {
+                <tr [class.linha-marcada]="efeitoDaLinha(l) !== ''">
+                  <td class="mono">{{ l.postoAbrev }}</td>
+                  <td>
+                    <strong>{{ l.nome }}</strong>
+                    @if (l.escaladoAntes) { <span class="selo selo-ok">de serviço</span> }
+                    @if (l.foraDaEscala) { <span class="selo selo-aviso">fora da escala</span> }
+                    @if (l.emOutra) { <span class="selo selo-preta">{{ l.emOutra }}</span> }
+                  </td>
+                  <td class="minusculo">{{ l.companhia || '—' }}</td>
+                  <td class="col-num">
+                    <input type="number" min="0" max="3650"
+                           [attr.aria-label]="'Folga de ' + l.nome"
+                           [ngModel]="l.valor" (ngModelChange)="mudarLinhaDoDia(i, $event)" />
+                  </td>
+                  <td class="minusculo fraco">
+                    @if (conflitoDaLinha(l.militarId); as c) {
+                      <span class="texto-perigo">
+                        pediu {{ c.pedido }}, mostra {{ c.aplicado }} — serviço em
+                        {{ dataBr(c.conflito?.data) }}
+                        @if (c.conflito?.funcao) { ({{ c.conflito?.funcao }}) }
+                        @if (c.conflito?.compartilhado) {
+                          · tem troca ou rendição: resolva na Escala do dia
+                        }
+                      </span>
+                    } @else {
+                      {{ efeitoDaLinha(l) }}
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="fecharEditorDia()">Cancelar</button>
+        <button class="btn btn-primario"
+                [disabled]="salvando() || !alteradasNoDia()"
+                (click)="salvarColunaDoDia()">
+          {{ salvando()
+            ? 'Gravando…'
+            : alteradasNoDia()
+              ? 'Salvar ' + alteradasNoDia() + ' alteração(ões)'
+              : 'Nada alterado' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (aberta(); as a) {
+  <div class="cortina" (click)="fechar()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>{{ a.militar.postoAbrev }} {{ a.militar.nomeGuerra }}</h2>
+        <button class="btn btn-sutil" (click)="fechar()">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <p class="pequeno">
+          <b>{{ a.bloco.nome }}</b> · {{ dataBr(a.data) }} ·
+          escala {{ a.tipoEscala.toLowerCase() }}
+          @if (a.militar.companhia) { · {{ a.militar.companhia }} }
+        </p>
+
+        @if (a.celula.naoOcorre) {
+          <div class="aviso aviso-atencao">
+            {{ a.bloco.nome }} não ocorre neste dia. Ajuste em
+            <em>Funções de serviço → Quando ocorre</em>.
+          </div>
+        }
+
+        @if (a.dispensa; as disp) {
+          <div class="aviso aviso-atencao">
+            <strong>Fora da escala</strong> de {{ dataBr(disp.de) }} a {{ dataBr(disp.ate) }}
+            @if (disp.motivo) { — {{ disp.motivo }} }
+            @if (disp.apresentacao === a.data) {
+              <span class="bloco">Hoje é o dia da apresentação: volta à escala amanhã.</span>
+            }
+            <div class="linha">
+              <button class="btn btn-p" (click)="editarDispensa(disp.id)">
+                ✎ Editar a retirada
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (a.celula.outraFuncao) {
+          <div class="aviso aviso-atencao">
+            Já está de <strong>{{ a.celula.outraFuncao }}</strong> neste dia. Ninguém tira dois
+            serviços no mesmo dia — tire-o de lá primeiro.
+          </div>
+        }
+
+        <!-- Troca e rendição: a célula já diz com a letra e a cor, mas quem abre
+             a janela precisa do nome de quem está do outro lado. -->
+        @if (a.celula.cobrindoPara !== undefined) {
+          <div class="aviso">
+            <strong>Troca de serviço</strong> — ele está tirando este serviço no lugar de
+            {{ a.celula.cobrindoPara || 'outro militar' }}. A folga conta para o titular, não
+            para ele.
+          </div>
+        }
+        @if (a.celula.cobertoPor) {
+          <div class="aviso">
+            <strong>Troca de serviço</strong> — a folga deste dia é dele, mas quem foi ao
+            serviço foi {{ a.celula.cobertoPor }}.
+          </div>
+        }
+        @if (a.celula.rendeu) {
+          <div class="aviso">
+            <strong>Rendição</strong> — ele assumiu este serviço
+            @if (a.celula.rendicaoDe) { no lugar de {{ a.celula.rendicaoDe }} } no meio do dia.
+          </div>
+        }
+        @if (a.celula.rendidoPor) {
+          <div class="aviso">
+            <strong>Rendição</strong> — {{ a.celula.rendidoPor }} assumiu o serviço dele no
+            meio do dia.
+          </div>
+        }
+
+        @if (a.celula.proibido) {
+          <div class="aviso aviso-atencao">
+            Uma <strong>alteração excepcional</strong> o impede neste serviço, nesta escala ou
+            neste dia da semana.
+          </div>
+        }
+
+        @if (a.militar.podeEditar) {
+          <h3 class="secao-titulo">Serviço</h3>
+          <div class="linha">
+            <button class="btn"
+                    [class.btn-primario]="!a.celula.deServico"
+                    [class.btn-perigo]="a.celula.deServico"
+                    [disabled]="salvando() || (!a.celula.deServico && !!a.celula.outraFuncao)"
+                    (click)="alternarServico()">
+              {{ a.celula.deServico ? 'Tirar da escala neste dia' : 'Escalar neste dia' }}
+            </button>
+            @if (!a.dispensa && podeRetirar()) {
+              <button class="btn btn-retirar" [disabled]="salvando()" (click)="abrirRetirada()">
+                ⊘ Retirar da escala
+              </button>
+            }
+            <button class="btn btn-p btn-sutil" (click)="irParaODia(a.data)">
+              Abrir a Escala do dia
+            </button>
+          </div>
+
+          <!-- Mesmos campos e mesmo endpoint da aba "Retirar da escala": o
+               lançamento nasce idêntico, apareça ele onde aparecer. O que esta
+               tela poupa é o caminho, com o militar e o dia já preenchidos. -->
+          @if (retirada(); as r) {
+            <div class="painel-retirada">
+              <p class="minusculo">
+                <strong>Retirar da escala</strong> — {{ r.nome }}, a partir de
+                {{ dataBr(r.dataInicio) }}.
+              </p>
+
+              <div class="campos">
+                <div class="campo">
+                  <label for="ret-inicio">Primeiro dia fora</label>
+                  <input id="ret-inicio" type="date" [ngModel]="r.dataInicio"
+                         (ngModelChange)="mudarRetirada('dataInicio', $event)" />
+                </div>
+                <div class="campo">
+                  <label>Até quando</label>
+                  <div class="linha">
+                    <label class="marcavel minusculo">
+                      <input type="radio" name="modoret" [checked]="r.modo === 'DIAS'"
+                             (change)="mudarRetirada('modo', 'DIAS')" />
+                      por dias
+                    </label>
+                    <label class="marcavel minusculo">
+                      <input type="radio" name="modoret" [checked]="r.modo === 'DATA'"
+                             (change)="mudarRetirada('modo', 'DATA')" />
+                      até uma data
+                    </label>
+                  </div>
+                </div>
+                @if (r.modo === 'DIAS') {
+                  <div class="campo">
+                    <label for="ret-dias">Quantos dias</label>
+                    <input id="ret-dias" type="number" min="1" max="365" [ngModel]="r.dias"
+                           (ngModelChange)="mudarRetirada('dias', $event)" />
+                    <p class="ajuda">O primeiro dia já conta. 1 dia = só {{ dataBr(r.dataInicio) }}.</p>
+                  </div>
+                } @else {
+                  <div class="campo">
+                    <label for="ret-fim">Último dia fora</label>
+                    <input id="ret-fim" type="date" [ngModel]="r.dataFim"
+                           (ngModelChange)="mudarRetirada('dataFim', $event)" />
+                  </div>
+                }
+              </div>
+
+              <div class="campo">
+                <label for="ret-motivo">Motivo</label>
+                <input id="ret-motivo" type="text" maxlength="160"
+                       placeholder="Dispensa médica, curso, férias…"
+                       [ngModel]="r.motivo" (ngModelChange)="mudarRetirada('motivo', $event)" />
+              </div>
+
+              <label class="marcavel">
+                <input type="checkbox" [ngModel]="r.aguardaApresentacao"
+                       (ngModelChange)="mudarRetirada('aguardaApresentacao', $event)" />
+                <span>
+                  <strong>Aguardar apresentação</strong>
+                  <span class="minusculo fraco bloco">
+                    Ele se apresenta no primeiro dia de expediente depois do período e só volta
+                    a tirar serviço no dia seguinte ao da apresentação.
+                  </span>
+                </span>
+              </label>
+
+              <div class="linha">
+                <button class="btn btn-primario" [disabled]="salvando()" (click)="salvarRetirada()">
+                  {{ salvando() ? 'Gravando…' : 'Retirar da escala' }}
+                </button>
+                <button class="btn btn-p btn-sutil" (click)="fecharRetirada()">Cancelar</button>
+              </div>
+              <p class="ajuda">
+                O lançamento é o mesmo da aba
+                <a routerLink="/dispensas">Retirar da escala</a> — aparece lá também. Os serviços
+                que ele já tinha nos dias cobertos saem na hora e a vaga é repreenchida.
+              </p>
+            </div>
+          }
+
+          <!-- Folga é correção de contagem, e só o gerente grava: oferecer o campo
+               ao sargenteante é levá-lo a um botão que o servidor recusa. -->
+          @if (a.bloco.contaFolga && auth.ehAdmin()) {
+            <h3 class="secao-titulo">Folga na escala {{ a.tipoEscala.toLowerCase() }}</h3>
+            <div class="linha">
+              <input class="campo-folga" type="number" min="0" max="3650"
+                     [ngModel]="a.folga" (ngModelChange)="mudarFolga($event)" />
+              <span class="minusculo fraco">dias em {{ dataBr(a.data) }}</span>
+              <button class="btn btn-primario" [disabled]="salvando()" (click)="salvarFolga()">
+                Gravar folga
+              </button>
+            </div>
+            <p class="ajuda">
+              A folga é guardada como a <strong>data</strong> do último serviço, então informar
+              {{ a.folga }} dia(s) aqui é dizer que ele zerou em
+              {{ dataBr(a.data) }} menos {{ a.folga }} dia(s). Se houver serviço lançado depois
+              dessa data, ele é mais recente e continua mandando — a tela avisa quando é o caso.
+            </p>
+          } @else {
+            <p class="minusculo fraco">
+              {{ a.bloco.nome }} está fora do sistema de folga, então não há folga a corrigir
+              aqui.
+            </p>
+          }
+        } @else {
+          <p class="minusculo fraco">
+            Este serviço não está entre os que você pode editar.
+          </p>
+        }
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="fechar()">Fechar</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Refazer um serviço a partir de um dia: mesmo endpoint do Painel, já com o
+     serviço em que o brigada está trabalhando. -->
+@if (refazendo(); as r) {
+  <div class="cortina" (click)="refazendo.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>↻ Regerar Escala — {{ r.bloco.nome }}</h2>
+        <button class="btn btn-sutil" (click)="refazendo.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <p class="ajuda">
+          A distribuição deste serviço é refeita <strong>com as folgas de agora</strong>, da
+          data escolhida <strong>até o fim da escala</strong>. Os dias anteriores e os outros
+          serviços não são tocados.
+        </p>
+        <div class="campo">
+          <label for="rf-inicio">A partir de</label>
+          <input id="rf-inicio" type="date" [ngModel]="r.inicio"
+                 (ngModelChange)="mudarRefazer('inicio', $event)" />
+          <p class="ajuda">
+            Deste dia até o fim da escala. Os dias anteriores não são tocados.
+          </p>
+        </div>
+        @if (auth.ehAdmin()) {
+          <label class="marcavel">
+            <input type="checkbox" [ngModel]="r.incluirManuais"
+                   (ngModelChange)="mudarRefazer('incluirManuais', $event)" />
+            Regerar também o que foi lançado à mão no período
+          </label>
+          <p class="ajuda">
+            Desmarcado, o lançamento manual, a troca e a rendição do período sobrevivem e o
+            resto se arruma em volta deles.
+          </p>
+        } @else {
+          <p class="ajuda">
+            Só as vagas a cargo da sua companhia são regeradas, e o que foi lançado à mão
+            sobrevive. As vagas das outras companhias não são tocadas.
+          </p>
+        }
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="refazendo.set(null)">Cancelar</button>
+        <button class="btn btn-primario" [disabled]="salvandoRefazer()"
+                (click)="confirmarRefazer()">
+          {{ salvandoRefazer() ? 'Regerando…' : 'Regerar' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

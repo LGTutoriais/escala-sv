@@ -1,0 +1,79 @@
+<div class="moldura" [class.menu-aberto]="menuAberto()">
+  <aside class="lateral gee">
+    <div class="marca">
+      <span class="emblema" aria-hidden="true">🪖</span>
+      <span class="marca-texto">
+        <strong>Escala de Serviço</strong>
+        @if (titulo()) { <span class="minusculo">{{ titulo() }}</span> }
+      </span>
+    </div>
+    <div class="linha-sinal"></div>
+
+    <nav>
+      @for (grupo of grupos(); track grupo.titulo) {
+        <p class="grupo-menu">{{ grupo.titulo }}</p>
+        @for (item of grupo.itens; track item.rota) {
+          <a
+            [routerLink]="item.rota"
+            routerLinkActive="ativo"
+            class="item"
+            (click)="menuAberto.set(false)"
+          >
+            <span class="icone" aria-hidden="true">{{ item.icone }}</span>
+            <span>{{ item.rotulo }}</span>
+            @if (avisoDe(item.rota); as n) {
+              <span
+                class="aviso-menu"
+                [attr.aria-label]="n + ' esperando resposta'"
+                [title]="n + ' solicitação(ões) esperando resposta'"
+              >{{ n }}</span>
+            }
+          </a>
+        }
+      }
+    </nav>
+
+    <div class="rodape-lateral">
+      <div class="usuario">
+        <strong>{{ auth.usuario()?.nome }}</strong>
+        <span class="minusculo">
+          {{ auth.ehAdmin() ? 'Gerente da escala' : 'Operador' }}
+        </span>
+      </div>
+      <button class="btn btn-p" (click)="auth.sair()">Sair</button>
+    </div>
+  </aside>
+
+  <div class="area">
+    <header class="barra">
+      <button class="btn btn-sutil so-celular" (click)="menuAberto.set(!menuAberto())" aria-label="Menu">☰</button>
+      <a class="minusculo link-publico" href="/" target="_blank" rel="noopener">Ver a escala da tropa ↗</a>
+    </header>
+    <main class="principal">
+      <router-outlet />
+    </main>
+
+    <!-- Lembrete de aplicar: a alteração pode ter sido feita em qualquer tela,
+         e quem esquece só descobre quando a tropa reclama. -->
+    @if (pendentePublicacao() && !avisoFechado()) {
+      <aside class="aviso-pendente" role="status">
+        <strong>Alterações pendentes</strong>
+        <span class="minusculo">
+          A escala mudou e a tropa ainda não vê. Aplique a atualização para publicar.
+        </span>
+        <div class="linha">
+          @if (auth.ehAdmin()) {
+            <a class="btn btn-p btn-primario" routerLink="/painel"
+               (click)="fecharAviso()">Ir ao Painel</a>
+          }
+          <button class="btn btn-p btn-sutil" (click)="fecharAviso()">Agora não</button>
+        </div>
+      </aside>
+    }
+    <footer class="credito">{{ credito }}</footer>
+  </div>
+
+  @if (menuAberto()) {
+    <div class="sombra-menu" (click)="menuAberto.set(false)"></div>
+  }
+</div>

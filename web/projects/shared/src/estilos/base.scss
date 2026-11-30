@@ -1,0 +1,290 @@
+/* Base visual compartilhada pelas duas interfaces da Escala de Serviço. */
+
+:root {
+  color-scheme: light;
+
+  --fundo: #eef1f5;
+  --superficie: #ffffff;
+  --superficie-2: #f7f9fc;
+  --borda: #d9e0ea;
+  --borda-forte: #b9c4d2;
+
+  --texto: #16202e;
+  --texto-suave: #5b6b80;
+  --texto-fraco: #8696a9;
+
+  /* Verde institucional, puxado do papel de parede de GE/GC */
+  --primaria: #16503c;
+  --primaria-clara: #1d6a4f;
+  --primaria-escura: #0d2b21;
+  --primaria-contraste: #ffffff;
+  /* Acento de sinal: usado em destaques, foco e dados vivos */
+  --acento: #0f8f6a;
+  --acento-claro: #2ee6a8;
+  --acento-fraco: rgba(46, 230, 168, .14);
+
+  /* Escala vermelha (requisito 16) */
+  --vermelha: #b3261e;
+  --vermelha-forte: #8c1d18;
+  --vermelha-fundo: #fdecea;
+  --vermelha-borda: #f3c2bd;
+
+  --preta-fundo: #ffffff;
+
+  --ok: #1b6e3c;
+  --ok-fundo: #e6f4ea;
+  --aviso: #8a5a00;
+  --aviso-fundo: #fff4e0;
+  --perigo: #b3261e;
+  --perigo-fundo: #fdecea;
+  --info-fundo: #e8f0fe;
+
+  --raio: 12px;
+  --raio-p: 7px;
+  --sombra: 0 1px 2px rgba(10, 30, 24, .06), 0 2px 10px rgba(10, 30, 24, .07);
+  --sombra-forte: 0 14px 44px rgba(8, 26, 20, .26);
+  --sombra-topo: 0 2px 18px rgba(8, 26, 20, .28);
+
+  /* Papel de parede temático; cada aplicativo serve o arquivo na própria raiz. */
+  --gee-imagem: url('/fundo-gee.svg');
+
+  --fonte: 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+  --fonte-mono: 'SF Mono', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--fonte);
+  background: var(--fundo);
+  color: var(--texto);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 { margin: 0; font-weight: 600; line-height: 1.25; }
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1.2rem; }
+h3 { font-size: 1.02rem; }
+p { margin: 0 0 .6rem; }
+a { color: var(--primaria-clara); }
+
+/* ---------------------------------------------------------------- cartões */
+.cartao {
+  background: var(--superficie);
+  /* Cor explícita: o cartão pode estar dentro de uma faixa .gee, que é clara. */
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+.cartao-cabeca {
+  padding: .85rem 1.1rem;
+  border-bottom: 1px solid var(--borda);
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  flex-wrap: wrap;
+}
+.cartao-corpo { padding: 1.1rem; }
+
+/* ---------------------------------------------------------------- botões */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  padding: .5rem .9rem;
+  border-radius: var(--raio-p);
+  border: 1px solid var(--borda-forte);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, box-shadow .15s;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: var(--superficie-2); border-color: var(--texto-fraco); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+.btn-primario {
+  background: var(--primaria);
+  border-color: var(--primaria);
+  color: var(--primaria-contraste);
+}
+.btn-primario:hover:not(:disabled) { background: var(--primaria-clara); border-color: var(--primaria-clara); }
+
+.btn-perigo { background: var(--perigo); border-color: var(--perigo); color: #fff; }
+.btn-perigo:hover:not(:disabled) { background: var(--vermelha-forte); border-color: var(--vermelha-forte); }
+
+.btn-sutil { border-color: transparent; background: transparent; color: var(--texto-suave); }
+.btn-sutil:hover:not(:disabled) { background: var(--superficie-2); color: var(--texto); }
+
+.btn-p { padding: .3rem .55rem; font-size: .85rem; }
+.btn-g { padding: .7rem 1.3rem; font-size: 1rem; }
+
+/* ------------------------------------------------------------ formulários */
+label { display: block; font-size: .85rem; font-weight: 600; color: var(--texto-suave); margin-bottom: .25rem; }
+input[type='text'], input[type='password'], input[type='number'], input[type='date'],
+input[type='month'], select, textarea {
+  width: 100%;
+  padding: .5rem .65rem;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-p);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--acento);
+  box-shadow: 0 0 0 3px var(--acento-fraco);
+}
+textarea { resize: vertical; min-height: 4.5rem; }
+.campo { margin-bottom: .85rem; }
+.campos { display: grid; gap: .85rem; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.marcavel { display: flex; align-items: center; gap: .5rem; font-weight: 500; color: var(--texto); font-size: .92rem; cursor: pointer; }
+.marcavel input { width: auto; margin: 0; }
+.ajuda { font-size: .8rem; color: var(--texto-fraco); margin-top: .25rem; }
+
+/* --------------------------------------------------------------- tabelas */
+.rolavel { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .5rem .65rem; border-bottom: 1px solid var(--borda); }
+th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-suave); font-weight: 700; }
+tbody tr:last-child td { border-bottom: none; }
+
+/* --------------------------------------------------------------- selos */
+.selo {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .1rem .45rem;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  border: 1px solid transparent;
+}
+.selo-preta { background: #eceff3; color: #44546a; border-color: #d4dbe4; }
+.selo-vermelha { background: var(--vermelha-fundo); color: var(--vermelha-forte); border-color: var(--vermelha-borda); }
+.selo-corrida { background: var(--info-fundo); color: #1a4b8c; border-color: #c3d6f5; }
+.selo-ok { background: var(--ok-fundo); color: var(--ok); border-color: #bfe0cb; }
+.selo-aviso { background: var(--aviso-fundo); color: var(--aviso); border-color: #f0dcae; }
+.selo-perigo { background: var(--perigo-fundo); color: var(--perigo); border-color: var(--vermelha-borda); }
+
+/* --------------------------------------------------------------- avisos */
+.aviso {
+  padding: .7rem .9rem;
+  border-radius: var(--raio-p);
+  border: 1px solid;
+  font-size: .9rem;
+  margin-bottom: .85rem;
+}
+.aviso-erro { background: var(--perigo-fundo); border-color: var(--vermelha-borda); color: var(--vermelha-forte); }
+.aviso-ok { background: var(--ok-fundo); border-color: #bfe0cb; color: var(--ok); }
+.aviso-atencao { background: var(--aviso-fundo); border-color: #f0dcae; color: var(--aviso); }
+.aviso-info { background: var(--info-fundo); border-color: #c3d6f5; color: #1a4b8c; }
+
+/* --------------------------------------------------------------- utilidades */
+.linha { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.entre { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.crescer { flex: 1 1 auto; }
+.suave { color: var(--texto-suave); }
+.fraco { color: var(--texto-fraco); }
+.pequeno { font-size: .85rem; }
+.minusculo { font-size: .76rem; }
+.centro { text-align: center; }
+.mono { font-family: var(--fonte-mono); font-variant-numeric: tabular-nums; }
+.vazio { padding: 2rem 1rem; text-align: center; color: var(--texto-fraco); }
+.carregando { padding: 1.5rem; text-align: center; color: var(--texto-suave); }
+
+/* --------------------------------------------------------------- modal */
+.cortina {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 32, 48, .45);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1rem;
+  overflow-y: auto;
+  z-index: 50;
+}
+.modal {
+  background: var(--superficie);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra-forte);
+  width: 100%;
+  max-width: 680px;
+  margin: auto;
+}
+.modal-cabeca { padding: 1rem 1.2rem; border-bottom: 1px solid var(--borda); display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.modal-corpo { padding: 1.2rem; }
+.modal-pe { padding: .9rem 1.2rem; border-top: 1px solid var(--borda); display: flex; justify-content: flex-end; gap: .6rem; }
+
+/* --------------------------------------------------------------- arrasto */
+.cdk-drag-preview {
+  box-shadow: var(--sombra-forte);
+  border-radius: var(--raio-p);
+  background: var(--superficie);
+  opacity: .96;
+}
+.cdk-drag-placeholder { opacity: .35; }
+.cdk-drop-list-dragging .item-arrastavel:not(.cdk-drag-placeholder) { transition: transform 180ms cubic-bezier(0, 0, .2, 1); }
+.puxador { cursor: grab; color: var(--texto-fraco); user-select: none; }
+.puxador:active { cursor: grabbing; }
+
+
+/* ------------------------------------------------- superfícies temáticas */
+
+/**
+ * Faixa com o papel de parede de guerra eletrônica e cibernética.
+ * Usada no topo da tela da tropa, na entrada e no menu lateral — nunca atrás
+ * da tabela da escala, que precisa de fundo sólido para ser lida de longe.
+ */
+.gee {
+  position: relative;
+  background-color: var(--primaria-escura);
+  background-image: var(--gee-imagem);
+  background-size: cover;
+  background-position: center 38%;
+  color: #eaf7f1;
+  isolation: isolate;
+}
+.gee::after {
+  /* Véu que garante contraste do texto por cima da arte. */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, rgba(8, 26, 20, .9) 0%, rgba(8, 26, 20, .58) 48%, rgba(7, 26, 28, .34) 100%);
+  z-index: -1;
+}
+.gee a { color: #8ff3d0; }
+
+/* Linha de sinal: separador fino com o acento, para arrematar faixas escuras. */
+.linha-sinal {
+  height: 3px;
+  background: linear-gradient(90deg, var(--acento-claro), rgba(46, 230, 168, .1) 42%, rgba(127, 224, 255, .55) 78%, rgba(46, 230, 168, .1));
+}
+
+.cartao { transition: box-shadow .18s ease, border-color .18s ease; }
+.cartao-cabeca h2, .cartao-cabeca h3 { letter-spacing: -.005em; }
+
+/* Cabeçalho de página, comum às telas de gerência. */
+.cabecalho h1 { letter-spacing: -.015em; }
+
+.selo { line-height: 1.5; }
+
+::selection { background: var(--acento-fraco); }
+
+/* Barra de rolagem discreta nas áreas densas */
+.rolavel::-webkit-scrollbar { height: 10px; width: 10px; }
+.rolavel::-webkit-scrollbar-thumb { background: var(--borda-forte); border-radius: 99px; }
+.rolavel::-webkit-scrollbar-track { background: transparent; }

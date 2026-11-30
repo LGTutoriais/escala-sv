@@ -1,0 +1,1379 @@
+<div class="cabecalho">
+  <h1>Tutorial</h1>
+  <p class="suave pequeno">
+    Como operar a escala, do cadastro inicial ao dia a dia. Pode deixar aberto numa aba
+    enquanto trabalha nas outras telas.
+  </p>
+</div>
+
+<div class="moldura">
+  <nav class="cartao indice">
+    @for (s of secoes; track s.id) {
+      <button [class.ativa]="ativa() === s.id" (click)="irPara(s.id)">{{ s.titulo }}</button>
+    }
+  </nav>
+
+  <div class="conteudo">
+    <!-- ------------------------------------------------------- começar -->
+    <section class="cartao" id="comecar">
+      <div class="cartao-cabeca"><h2>Por onde começar</h2></div>
+      <div class="cartao-corpo">
+        <p>
+          A escala só começa a sair depois que quatro coisas estiverem cadastradas: a
+          hierarquia, o efetivo, as funções e quantas vagas cada função tem por dia. Esta é a
+          ordem que dá menos retrabalho:
+        </p>
+        <ol class="passos-numerados">
+          <li>
+            <strong><a routerLink="/postos">Postos e graduações</a></strong> — confira a lista
+            que já veio pronta e arraste para a hierarquia ficar certa. O primeiro da lista é o
+            posto mais alto.
+          </li>
+          <li>
+            <strong><a routerLink="/efetivo">Efetivo</a></strong> — importe o CSV ou cadastre à
+            mão. Informe <em>quando cada um zerou a escala pela última vez</em>, senão todos
+            começam empatados.
+          </li>
+          <li>
+            <strong><a routerLink="/funcoes">Funções de serviço</a></strong> — em cada função,
+            abra <em>Vagas</em> e diga quantos militares entram por dia, na escala preta e na
+            vermelha, marcando quais postos podem preencher.
+          </li>
+          <li>
+            <strong><a routerLink="/calendario">Calendário</a></strong> — marque feriados e os
+            dias em que a escala troca (uma quarta que vira vermelha, um sábado com expediente).
+          </li>
+          <li>
+            <strong><a routerLink="/dispensas">Dispensas</a></strong> — lance quem está fora.
+          </li>
+          <li>
+            <strong><a routerLink="/painel">Painel</a> → Aplicar atualização da escala</strong> —
+            gera de hoje até 30 dias à frente e publica para a tropa.
+          </li>
+        </ol>
+        <div class="destaque">
+          Nada do que você faz aparece para a tropa até clicar em <strong>Aplicar atualização
+          da escala</strong>. Pode mexer à vontade que ninguém vê enquanto isso.
+        </div>
+      </div>
+    </section>
+
+    <!-- --------------------------------------------------------- postos -->
+    <section class="cartao" id="postos">
+      <div class="cartao-cabeca"><h2>Postos e graduações</h2></div>
+      <div class="cartao-corpo">
+        <p>
+          A ordem da lista <strong>é</strong> a hierarquia, e ela é usada em dois momentos: para
+          agrupar o efetivo e para desempatar quem entra de serviço. Arraste pelo ⠿ à esquerda.
+        </p>
+        <p>
+          A <strong>sigla</strong> é o que sai na tabela que a tropa lê, antes do nome de guerra
+          — e é só ela que aparece lá, nunca o nome por extenso. Mantenha curta
+          (<code>3º Sgt</code>, <code>Sd EV</code>, <code>Cb</code>). Cada posto tem a sua, e
+          você pode alterá-la a qualquer momento sem mexer no histórico.
+        </p>
+        <p>
+          Um posto com militares vinculados não pode ser removido. Se a graduação deixou de
+          existir na OM, desmarque <em>Posto ativo</em>: ele some dos cadastros novos, mas o
+          histórico continua de pé.
+        </p>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------ cadastro de companhias -->
+    <section class="cartao" id="cadastro-companhias">
+      <div class="cartao-cabeca"><h2>Companhias</h2></div>
+      <div class="cartao-corpo">
+        <p>
+          A lista oficial das companhias do batalhão, em
+          <a routerLink="/companhias">Companhias</a>. Comece por ela: é o que amarra as
+          três pontas da escala por companhia.
+        </p>
+        <ul>
+          <li>o <strong>militar</strong> é designado a uma, no <a routerLink="/efetivo">Efetivo</a>;</li>
+          <li>a <strong>vaga</strong> de um serviço pode ser <em>a cargo de</em> uma;</li>
+          <li>o <strong>sargenteante</strong> responde por uma ou mais, no cadastro do usuário.</li>
+        </ul>
+        <p>
+          Os três comparam pelo nome. Enquanto o nome era digitado em cada tela, um acento
+          trocado criava uma companhia paralela: a vaga ficava sem ninguém elegível e o
+          sargenteante sem acesso, sem erro nenhum aparecer.
+        </p>
+
+        <h3>Renomear</h3>
+        <div class="destaque">
+          Mudar o nome aqui muda em todo lugar de uma vez — nos militares designados, nas vagas
+          a cargo dela e na lista dos sargenteantes que respondem por ela. É de propósito:
+          deixar o nome antigo em algum desses lugares quebraria a escala em silêncio.
+        </div>
+
+        <h3>Remover ou desativar</h3>
+        <p>
+          <strong>Remover</strong> só funciona quando nada aponta para a companhia — o sistema
+          diz quantos militares e quantas vagas ainda dependem dela. Para uma companhia que
+          deixou de existir, <strong>desative</strong>: ela sai das escolhas novas e quem já está
+          nela continua como está, com o histórico intacto.
+        </p>
+        <p class="pequeno suave">
+          A importação de CSV cadastra sozinha as companhias que vierem na coluna
+          Companhia — na gravação, não na prévia.
+        </p>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------- efetivo -->
+    <section class="cartao" id="efetivo">
+      <div class="cartao-cabeca"><h2>Efetivo</h2></div>
+      <div class="cartao-corpo">
+        <h3>Antiguidade</h3>
+        <p>
+          Dentro de cada posto, arraste para acertar a antiguidade: o primeiro é o mais antigo.
+          Isso decide empates de folga e quem fica em qual função. Limpe o campo de busca antes
+          de arrastar, senão a ordem sai errada.
+        </p>
+
+        <h3>Início da contagem de folga</h3>
+        <p>
+          O campo mais importante do cadastro. Informe o dia em que o militar zerou cada escala
+          pela última vez — a partir dali o sistema conta sozinho. Se preferir, informe a folga
+          de hoje em dias e o sistema converte na data.
+        </p>
+        <div class="destaque">
+          Militar sem data é tratado como quem <strong>nunca</strong> tirou serviço e entra
+          antes de todo mundo. A tela avisa quantos estão assim.
+        </div>
+
+        <h3>Importar por CSV</h3>
+        <p>
+          Baixe o <strong>modelo.csv</strong> na própria janela de importação: ele já vem com o
+          cabeçalho certo e abre no Excel sem bagunçar os acentos. As colunas obrigatórias são
+          Posto/Graduação, Nome de Guerra e Companhia; as três últimas, de início de
+          folga, são opcionais e aceitam <code>31/12/2026</code> ou <code>2026-12-31</code>.
+        </p>
+        <ul>
+          <li>Há uma <strong>prévia</strong> antes de gravar: confira e só então confirme.</li>
+          <li>
+            Posto que não existe na hierarquia faz a linha ser <strong>recusada</strong> —
+            cadastre o posto e importe de novo.
+          </li>
+          <li>
+            Reimportar não duplica ninguém. Em quem já existe, a planilha atualiza a companhia e
+            preenche datas de folga em branco, mas <strong>nunca sobrescreve</strong>
+            antiguidade, habilitação ou datas que você já informou.
+          </li>
+        </ul>
+
+        <h3>Folga inicial em lote</h3>
+        <p>
+          Depois de importar, use este botão para não abrir militar por militar. Filtre por
+          posto ou companhia, clique em <em>Marcar só os sem data</em> e informe o último dia de
+          serviço. Cada escala tem a sua caixa: dá para definir a preta sem encostar na
+          vermelha.
+        </p>
+
+        <h3>Habilitação e a que serviços concorre</h3>
+        <p>
+          <strong>Habilitado para dirigir</strong> libera as funções que exigem CNH. A lista de
+          serviços vem toda marcada: desmarque o que o militar não deve pegar. Para travar
+          alguém só no volante, desmarque todo o resto.
+        </p>
+
+        <h3>Militar que saiu da OM</h3>
+        <p>
+          Quem já tirou serviço não pode ser removido — o histórico é o que sustenta a contagem
+          de folga dos outros. Desmarque <em>Militar ativo</em>. Ele para de ser escalado, mas os
+          serviços já gerados continuam até você gerar de novo; o Painel avisa quando isso
+          acontece.
+        </p>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------- funções -->
+    <section class="cartao" id="funcoes">
+      <div class="cartao-cabeca"><h2>Funções de serviço</h2></div>
+      <div class="cartao-corpo">
+        <h3>Vagas</h3>
+        <p>
+          É onde se diz quantos militares entram por dia. A escala preta e a vermelha têm colunas
+          separadas — por exemplo 3 sentinelas no dia de expediente e 2 no fim de semana. Cada
+          linha pode ainda ser marcada como <em>a cargo de</em> uma companhia; veja
+          <a (click)="irPara('companhias')" class="link-interno">Vagas por companhia</a>.
+        </p>
+        <div class="destaque">
+          <strong>A quantidade é da função, não do posto.</strong> Sentinela são 9, e os postos
+          marcados na linha dizem quem <em>pode</em> preencher esses 9. Marcando Sd EV e Sd EP
+          na mesma linha, os dois concorrem às mesmas 9 vagas e o sistema escolhe pela folga —
+          pode sair 9 de um, 9 do outro ou uma mistura. Quando a época do ano mudar, é só
+          marcar ou desmarcar um posto: <strong>o número não se mexe</strong>.
+        </div>
+        <p>
+          Dá para dar um <em>nome</em> à linha (“Guarda do quartel”), só para o brigada se
+          orientar quando a mesma função tem mais de uma linha. Linha sem posto marcado, ou com
+          tudo zerado, é descartada ao salvar — não escala ninguém.
+        </p>
+
+        <h3>Quando o serviço ocorre</h3>
+        <p>
+          O botão <strong>📅 Quando ocorre</strong> reúne as três formas de dizer em que dias
+          um serviço acontece:
+        </p>
+        <ul>
+          <li>
+            <strong>Todo dia</strong> — o padrão. Nada a configurar.
+          </li>
+          <li>
+            <strong>Dias marcados</strong> — para o serviço que cai em datas soltas, como o
+            externo. Marque no calendário.
+          </li>
+          <li>
+            <strong>Períodos</strong> — <em>Suspenso</em> para o serviço que existe mas não
+            acontece naquele intervalo (efetivo em operação, reforma do alojamento);
+            <em>Só neste período</em> para o que existe apenas em certas épocas, como o
+            <strong>Auxiliar do Cabo da Guarda</strong>, escalado somente em época de curso.
+          </li>
+        </ul>
+        <div class="destaque">
+          Suspensão sempre ganha: se um dia está dentro de um período suspenso, o serviço não
+          ocorre, mesmo que esteja marcado no calendário ou dentro de um “só neste período”.
+          E em dia que não ocorre o painel não cobra vaga em aberto.
+        </div>
+
+        <h3>Dias (serviço eventual)</h3>
+        <p>
+          Serviço externo — o que a OM presta fora do quartel — cai em poucos
+          dias do mês. Em vez de dar vaga todo dia e apagar o resto na mão, abra
+          <strong>📅 Dias</strong>, marque <em>“Este serviço acontece só em dias marcados”</em> e
+          clique nas datas no calendário. O sistema escala só nelas.
+        </p>
+        <ul>
+          <li>Os três serviços externos já vêm assim configurados.</li>
+          <li>
+            Mês sem nenhum dia marcado = o serviço não ocorre naquele mês. É assim que se
+            desliga um serviço por um período sem apagar as vagas dele.
+          </li>
+          <li>
+            Nos dias em que não ocorre, a função some da Escala do dia (fica recolhida no fim,
+            marcada como <em>não ocorre hoje</em>) e não é cobrada na conferência do Painel.
+          </li>
+          <li>
+            A folga de quem tira o serviço externo conta igual à dos outros — é serviço como
+            qualquer outro para efeito de folga e de intervalo.
+          </li>
+        </ul>
+        <div class="destaque">
+          Depois de marcar ou desmarcar dias, clique em <strong>Aplicar atualização da
+          escala</strong> no Painel para a mudança valer.
+        </div>
+
+        <h3>Sistema</h3>
+        <ul>
+          <li><strong>Preta e vermelha</strong> — segue o calendário: dia útil é preta, fim de semana é vermelha.</li>
+          <li>
+            <strong>Corrida</strong> — ignora o calendário e tem uma terceira conta de folga,
+            separada das outras duas.
+          </li>
+        </ul>
+
+        <h3>Antiguidade dentro do serviço do dia</h3>
+        <p>
+          Quem <em>entra</em> de serviço é sempre decidido pela folga. Esta opção decide, entre
+          os que já estão escalados naquele dia, <em>em qual função</em> cada um fica:
+        </p>
+        <ul>
+          <li><strong>Puxa os mais antigos</strong> — motorista, plantão.</li>
+          <li><strong>Fica com os mais modernos</strong> — sentinela.</li>
+          <li><strong>Indiferente</strong> — decide pela folga.</li>
+        </ul>
+
+        <h3>Precisa ser mais antigo que</h3>
+        <p>
+          Hierarquia de serviço: quem tira esta função tem de ser mais antigo que quem tira a
+          função escolhida, no mesmo dia. O batalhão já vem com dois pares ligados —
+          <strong>Sargento de Dia</strong> sobre Comandante da Guarda e <strong>Cabo de
+          Dia</strong> sobre Cabo da Guarda.
+        </p>
+        <p>
+          A geração respeita trocando os dois de lugar quando o arranjo sai invertido, o que não
+          muda quem está de serviço nem a folga de ninguém — só qual posto cada um ocupa.
+          <strong>Troca de serviço pode inverter</strong>, e aí é decisão de quem trocou: o
+          Painel aponta na conferência, marcando as linhas que vieram de troca, em vez de
+          impedir.
+        </p>
+
+        <h3>Só habilitados</h3>
+        <p>
+          Restringe a função a quem tem habilitação para dirigir. Combinado com <em>puxa os mais
+          antigos</em>, o Sd mais antigo habilitado assume o volante nos dias em que está
+          escalado; nos dias em que ele folga, outro habilitado dirige.
+        </p>
+
+        <h3>Intervalo próprio</h3>
+        <p>
+          Deixe vazio para seguir o valor geral dos parâmetros. Preencha quando uma função
+          precisar rodar com intervalo diferente — por exemplo 1 dia, por ter efetivo próprio
+          pequeno — sem afrouxar as demais.
+        </p>
+
+        <h3>Fora do sistema de folga</h3>
+        <p>
+          Desmarcando <em>Esta função entra no sistema de folga</em>, ela sai inteira da
+          automação. É o caso do <strong>Anotador</strong>, que já vem assim: não é preenchido
+          automaticamente, não zera a folga de ninguém e não conta para o intervalo. Mesmo assim
+          quem está nele não pode estar em outro serviço no mesmo dia.
+        </p>
+
+        <h3>Concorrentes</h3>
+        <p>
+          Atalho para tratar muita gente de uma vez. Filtre por posto, companhia ou nome e marque
+          ou desmarque o grupo inteiro — serve tanto para liberar quanto para tirar um grupo do
+          serviço, sem abrir militar por militar.
+        </p>
+
+        <h3>Ordem das funções</h3>
+        <p>
+          A ordem da lista é a de preenchimento. Funções mais restritas devem ficar no topo: o
+          motorista precisa achar um habilitado livre antes que ele seja levado para a sentinela.
+        </p>
+      </div>
+    </section>
+
+    <!-- --------------------------------------- sentinelas e plantões -->
+    <section class="cartao" id="sentinelas">
+      <div class="cartao-cabeca"><h2>Sentinelas e Plantões</h2></div>
+      <div class="cartao-corpo">
+        <p>
+          A aba <a routerLink="/sentinelas">Sentinelas e Plantões</a> é onde você diz
+          <strong>quantos militares de cada companhia</strong> entram por dia em cada serviço —
+          “3 Soldados da 1ª Cia, 3 da 3ª Cia e 3 da 2ª Cia na Sentinela”.
+        </p>
+        <p>
+          A tela mostra <strong>uma semana de cada vez, com as datas de verdade</strong>. Abre na
+          semana corrente; as setas ‹ › andam entre as semanas e o botão
+          <em>Voltar para esta semana</em> traz de volta. Em cada dia, digite quantos cada
+          companhia põe. O total do dia aparece no pé, para conferir contra o efetivo previsto.
+        </p>
+        <p>
+          A cota é <strong>do dia</strong>, não de uma regra que se repete toda semana: segunda
+          pode ter 5 da 2ª Cia e terça 3, sem padrão nenhum no meio. Deixe <strong>0</strong> no
+          dia em que a companhia não entra. Os postos marcados em cada linha dizem quem pode
+          preencher aquela cota.
+        </p>
+        <div class="destaque">
+          Célula com <strong>borda azul</strong> tem cota própria daquele dia; as demais vêm do
+          padrão do serviço. Se você devolver uma célula ao valor do padrão, a cota do dia é
+          <strong>apagada</strong> — guardar uma exceção que não excetua nada só esconderia o
+          padrão de quem for ler depois.
+        </div>
+
+        <h3>Quais serviços esta tela edita</h3>
+        <p>
+          O botão <strong>Serviços desta tela</strong> escolhe quais serviços aparecem aqui. Na
+          prática só a sentinela e os plantões são repartidos por companhia, e listar os dezoito
+          serviços era procurar os três que importam. A escolha fica guardada nos parâmetros.
+        </p>
+
+        <h3>Atalhos</h3>
+        <ul>
+          <li><strong>repetir</strong>, na linha da companhia, copia o primeiro dia de expediente
+            para os outros da semana.</li>
+          <li><strong>5 2ª Cia · 2 3ª Cia · 2 1ª Cia</strong> preenche a semana com as cotas
+            usuais da sentinela, para não digitar da primeira vez. Nada é gravado até salvar.</li>
+        </ul>
+
+        <h3>O que isso amarra</h3>
+        <ul>
+          <li>só militares <strong>daquela companhia</strong> entram naquelas vagas — se não
+            houver ninguém disponível, a vaga fica em aberto e entra na conferência, em vez de
+            puxar militar de outra companhia;</li>
+          <li>só o <strong>sargenteante</strong> que responde por ela pode mexer nelas na
+            <a routerLink="/dia">Escala do dia</a>;</li>
+          <li>o mesmo militar concorre às vagas da companhia dele em <strong>vários
+            serviços</strong> ao mesmo tempo — a divisão é por vaga, não por militar.</li>
+        </ul>
+
+        <p>
+          A linha <strong>Qualquer companhia</strong> é para a parte do serviço que não é
+          repartida: entra quem tiver mais folga, de qualquer companhia. Deixe
+          <strong>0</strong> na companhia que não entra naquele serviço.
+        </p>
+        <div class="destaque">
+          Linha com quantidade mas sem nenhum posto marcado não escala ninguém — ela apareceria
+          em aberto todo dia. A tela avisa antes de salvar.
+        </div>
+        <p class="pequeno suave">
+          É a mesma configuração de <em>Funções de serviço → Vagas</em>, numa tela própria: lá
+          cabe o caso geral (rótulo da linha, composição mista de postos, cota por tipo de dia),
+          aqui a conta por companhia e por dia, que é a que se refaz quando o efetivo muda.
+          A janela de Vagas avisa quando o serviço está por dia da semana, porque salvar por lá
+          substitui essa divisão.
+        </p>
+      </div>
+    </section>
+
+    <!-- ----------------------------------------------------- calendário -->
+    <section class="cartao" id="calendario">
+      <div class="cartao-cabeca"><h2>Calendário</h2></div>
+      <div class="cartao-corpo">
+        <p>
+          Sem exceção cadastrada, dia de semana é <strong>escala preta</strong> e fim de semana é
+          <strong>vermelha</strong>. Clique no dia para trocar — é assim que se marca um feriado
+          (quarta que vira vermelha) ou um sábado com expediente.
+        </p>
+        <p>
+          O motivo que você escrever aparece como “alterado” na tabela da tropa. Para desfazer,
+          abra o dia e use <em>Voltar ao padrão</em>.
+        </p>
+
+        <h3>Feriados nacionais</h3>
+        <p>
+          Já entram sozinhos, todo ano, sem cadastro — inclusive os móveis, calculados a partir
+          da Páscoa: Carnaval, Sexta-feira Santa e Corpus Christi. O calendário mostra o nome de
+          cada um.
+        </p>
+        <ul>
+          <li>
+            <strong>Feriado municipal ou estadual</strong> — cadastre à mão, clicando no dia e
+            marcando como escala vermelha.
+          </li>
+          <li>
+            <strong>Cancelar um feriado</strong> — clique no dia e marque como escala preta. O
+            sistema continua sabendo que é feriado, mas passa a tratá-lo como dia de expediente.
+          </li>
+          <li>
+            Para desligar os nacionais de uma vez, há a opção em
+            <a routerLink="/parametros">Parâmetros</a>.
+          </li>
+        </ul>
+        <div class="destaque">
+          Mudar o calendário muda também <strong>quantas</strong> vagas o dia tem, porque as
+          quantidades da preta e da vermelha são diferentes. Gere a escala de novo depois.
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------- escala do militar -->
+    <section class="cartao" id="escala-militar">
+      <div class="cartao-cabeca"><h2>Tipo de escala</h2></div>
+      <div class="cartao-corpo">
+        <p>
+          Normalmente a escala é do <em>serviço</em>: a função diz se roda em preta/vermelha ou
+          em corrida. Mas dentro da mesma companhia há soldado em rodízio corrido e soldado que
+          concorre só em dia de expediente — e isso é característica do militar, não do serviço.
+        </p>
+        <p>
+          Em <a routerLink="/escala-militar">Tipo de escala</a>, cada militar pode estar em:
+        </p>
+        <ul>
+          <li><strong>Escala corrida</strong> — todos os serviços dele contam numa conta só,
+            qualquer que seja o dia.</li>
+          <li><strong>Preta e vermelha</strong> — serviço em dia de expediente conta na preta,
+            em dia sem expediente conta na vermelha, e uma não mexe na outra.</li>
+          <li><strong>Segue o serviço</strong> — usa o sistema configurado na função. É o padrão.</li>
+        </ul>
+
+        <h3>Quem mexe em quem</h3>
+        <p>
+          O <strong>sargenteante</strong> vê e edita apenas os militares da companhia dele — é a
+          mesma regra que já vale para editar vaga, aplicada ao efetivo. O
+          <strong>gerente</strong> vê o batalhão todo. Tentar mexer em militar de outra
+          companhia é recusado, dizendo de quem se trata.
+        </p>
+
+        <div class="destaque">
+          Mudar aqui <strong>não zera nem transfere folga</strong>. As três contagens do militar
+          continuam onde estão; o que muda é qual delas é consultada quando ele disputa uma vaga
+          e qual o serviço dele zera de agora em diante. Para mexer na contagem em si, use a
+          folga inicial no <a routerLink="/efetivo">Efetivo</a> ou a célula na
+          <a routerLink="/visao-geral">Visualização geral</a>.
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------ dispensas -->
+    <section class="cartao" id="dispensas">
+      <div class="cartao-cabeca"><h2>Retirar da escala</h2></div>
+      <div class="cartao-corpo">
+        <div class="destaque">
+          Ao salvar a retirada, o militar <strong>sai na hora</strong> dos serviços que ele já
+          tinha marcados nos dias cobertos — inclusive os lançados à mão — e a vaga é
+          repreenchida pelo próximo da folga. O aviso na tela diz quantos serviços saíram e em
+          que dias. <strong>Dia que já passou não é mexido:</strong> a escala dele já foi
+          publicada e já virou boletim; se precisar corrigir o passado, o Painel aponta na
+          conferência e você apaga o lançamento à mão.
+        </div>
+        <p class="pequeno suave">
+          A folga dele não é mexida: ela é contada a partir do último serviço que restou, então
+          tirar um serviço que ele não vai tirar devolve a contagem sozinha. Se a folga inicial
+          cadastrada no Efetivo cair justamente num dia liberado, a tela avisa para você
+          conferir.
+        </p>
+        <p>
+          Militar dispensado não é escalado enquanto durar a dispensa. Informe o primeiro dia e
+          escolha entre <strong>número de dias</strong> ou <strong>data final</strong> — o
+          primeiro dia já conta, então 1 dia é só o dia inicial.
+        </p>
+        <p>
+          Para um exercício que tira uma companhia inteira, escolha <strong>Vários militares de
+          uma vez</strong>: clique na ficha da companhia para marcar todo o pessoal dela, ou vá
+          marcando nomes na busca.
+        </p>
+        <div class="destaque">
+          Dispensa lançada <strong>depois</strong> de gerar não tira ninguém da escala sozinha.
+          O Painel acusa o conflito; gere de novo ou troque à mão.
+        </div>
+
+
+        <h3>Aguardar apresentação do militar</h3>
+        <p>
+          A caixa no fim do formulário. Com ela marcada, o militar se apresenta no
+          <strong>primeiro dia de expediente</strong> depois do período e só volta a poder
+          tirar serviço <strong>no dia seguinte</strong> ao da apresentação.
+        </p>
+        <div class="destaque">
+          Quatro dias de folga de terça a sexta: sábado e domingo não têm expediente, então
+          ele se apresenta na <strong>segunda</strong> e entra em escala a partir de
+          <strong>terça</strong>. Feriado na segunda empurra tudo um dia.
+        </div>
+        <p class="pequeno suave">
+          A regra vale na geração, na lista de candidatos da Escala do dia e na conferência.
+          Quem for lançado à mão no dia da apresentação aparece no Painel como escalado
+          durante a retirada.
+        </p>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------- alterações -->
+    <section class="cartao" id="alteracoes">
+      <div class="cartao-cabeca"><h2>Alterações excepcionais</h2></div>
+      <div class="cartao-corpo">
+        <p>
+          O padrão do sistema é: todo militar ativo concorre a <strong>tudo</strong> o que o
+          posto dele prevê, na escala <strong>preta e vermelha</strong>, em
+          <strong>qualquer dia</strong> da semana. Esta tela é o lugar das exceções, e todas
+          têm prazo — passado o período, tudo volta ao padrão sozinho.
+        </p>
+
+        <h3>Não pode tirar</h3>
+        <ul>
+          <li>
+            <strong>Só concorre na preta</strong> — escolha <em>Não pode tirar</em> e marque as
+            escalas <em>vermelha</em> e <em>corrida</em>. Para o contrário, marque a preta.
+          </li>
+          <li>
+            <strong>Curso de segunda a quinta</strong> — <em>Não pode tirar</em> com
+            <em>seg, ter, qua, qui</em> marcados e o período do curso.
+          </li>
+          <li>
+            <strong>Parou de tirar um serviço</strong> — escolha o serviço em vez de deixar
+            “todos”.
+          </li>
+        </ul>
+
+        <h3>Passa a poder tirar</h3>
+        <p>
+          Para quando falta efetivo. Dois alcances, e a diferença importa:
+        </p>
+        <ul>
+          <li>
+            <strong>Por posto inteiro</strong> — “falta cabo no Natal, os <em>soldados</em>
+            passam a tirar Cabo de Dia”. Vale para todos os militares do posto, durante o
+            período. É o botão <em>Por posto inteiro</em>.
+          </li>
+          <li>
+            <strong>Nominal</strong> — só o militar escolhido cobre aquele serviço.
+          </li>
+        </ul>
+
+        <h3>Vários de uma vez</h3>
+        <p>
+          Marque os militares na tabela do efetivo e clique em <strong>Lançar alteração para
+          os marcados</strong>. Os filtros por posto, seção e serviço ajudam a achar a turma —
+          filtre, marque todos de uma vez pela caixa do cabeçalho, e ajuste no formulário.
+        </p>
+
+        <div class="destaque">
+          A geração respeita as restrições, mas <strong>não apaga</strong> o que você travou à
+          mão. Se um lançamento manual contraria uma alteração, ele continua lá e o
+          <a routerLink="/painel">Painel</a> acusa em <em>serviço com militar impedido</em> —
+          cabe a você decidir.
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------------- gerar -->
+    <section class="cartao" id="gerar">
+      <div class="cartao-cabeca"><h2>Gerar e publicar</h2></div>
+      <div class="cartao-corpo">
+        <p>
+          <strong>Aplicar atualização da escala</strong> faz duas coisas de uma vez: preenche de
+          hoje até o horizonte configurado (30 dias de fábrica) e publica para a tropa.
+        </p>
+        <ul>
+          <li>O passado nunca é mexido — é ele que sustenta a contagem de folga.</li>
+          <li>
+            Suas <strong>edições manuais ficam travadas</strong> e sobrevivem a quantas gerações
+            você fizer. Para liberar um dia, use <em>Destravar dia</em>.
+          </li>
+          <li>
+            Depois de gerar, o Painel mostra o que ficou em aberto e onde o intervalo precisou
+            ser furado por falta de efetivo.
+          </li>
+        </ul>
+
+        <h3>Conferência da escala</h3>
+        <p>
+          O quadro de conferência no Painel olha a escala que está gravada agora e aponta
+          quatro coisas: militar escalado durante a própria dispensa, militar inativo ainda na
+          escala, vaga sem ninguém e intervalo curto. É o que pega o esquecimento mais comum —
+          mexer em alguma coisa e não gerar de novo.
+        </p>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------ dia -->
+    <section class="cartao" id="dia">
+      <div class="cartao-cabeca"><h2>Editar a escala do dia</h2></div>
+      <div class="cartao-corpo">
+        <p class="pequeno suave">
+          A tela abre no <strong>dia seguinte</strong>, não em hoje: a escala de hoje já está em
+          vigor — o serviço entrou, o boletim saiu — e o que se vem acertar aqui é o dia que
+          ainda vai acontecer. Para ver outro dia, use as setas ou o campo de data.
+        </p>
+        <div class="destaque">
+          Esta tela <strong>confere</strong> o dia. Quem entra de serviço se define na
+          <a routerLink="/visao-geral">Visualização geral</a> — na célula do militar ou no lápis
+          do dia — e pela geração automática. Aqui ficam as duas coisas que são do próprio dia:
+          o <strong>texto</strong> de vaga sem militar nomeado e a <strong>rendição</strong>.
+          Para trocar quem tira o serviço com registro e aceite, use
+          <a routerLink="/trocas-simples">Troca simples</a> ou
+          <a routerLink="/trocas">Troca direta</a>.
+        </div>
+        <p>
+          Escolha a data no topo. Cada função aparece com as vagas do dia, e a lista de cada vaga
+          vem ordenada pela folga: <strong>o primeiro nome é a sugestão do sistema</strong>. A
+          lista também mostra quem está dispensado e há quantos dias cada um tirou serviço.
+        </p>
+
+        <h3>As duas trocas</h3>
+        <ul>
+          <li>
+            <strong>Troca que altera a folga</strong> — basta escolher outro militar na lista. A
+            folga passa a contar para quem entrou. É a troca que o gerente faz por necessidade
+            do serviço.
+          </li>
+          <li>
+            <strong>Troca que não altera a folga</strong> — a que dois militares acertam entre
+            si. Escolha quem vai tirar o serviço e, no campo ao lado, marque <em>“folga continua
+            com …”</em> apontando o titular. Na tabela aparece quem realmente tirou, com o sinal
+            ⇄, mas a folga segue contando para o titular.
+          </li>
+        </ul>
+
+        <h3>Vaga sem militar nomeado</h3>
+        <p>
+          Clique em <em>texto</em> na linha e escreva o que deve sair na tabela, como
+          “A Cargo da 3ª Cia”. A vaga fica ocupada e não zera folga de ninguém.
+        </p>
+
+        <h3>Zera folga</h3>
+        <p>
+          Desmarcando, o militar aparece na escala mas a folga dele <strong>não</strong> é
+          zerada. Use quando o serviço não deve contar para ele.
+        </p>
+
+        <h3>Destravar dia</h3>
+        <p>
+          Devolve o dia para a automação: a próxima geração pode refazê-lo por inteiro. Use
+          quando mudou de ideia sobre uma edição manual.
+        </p>
+
+        <div class="destaque">
+          Ninguém tira dois serviços no mesmo dia, nem o Anotador. Se o sistema recusar,
+          é porque o militar já está em outra função naquela data.
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------ rendição -->
+    <section class="cartao" id="rendicao">
+      <div class="cartao-cabeca"><h2>Rendição</h2></div>
+      <div class="cartao-corpo">
+        <p>
+          O militar passa mal, é chamado, sai no meio do serviço — e outro assume. Os dois
+          serviram parte do dia, e os dois têm de aparecer na escala.
+        </p>
+        <p>
+          Na <a routerLink="/dia">Escala do dia</a>, cada militar escalado tem um botão
+          <strong>Rendição</strong>. Clique, escolha quem assumiu e diga <strong>para quem a
+          folga conta</strong>:
+        </p>
+        <ul>
+          <li><strong>o titular</strong> — quem a vaga era. É o padrão.</li>
+          <li><strong>quem rendeu</strong> — se foi ele quem de fato cumpriu o serviço.</li>
+          <li><strong>os dois</strong> — quando os dois cumpriram parte e os dois merecem a
+            folga.</li>
+        </ul>
+        <div class="destaque">
+          Quem rendeu <strong>fica ocupado naquele dia</strong>: o sistema não deixa pôr o mesmo
+          militar em outro serviço na mesma data, e ele some da lista de candidatos. Na
+          <a routerLink="/visao-geral">Visualização geral</a> ele aparece com <strong>R</strong>
+          em vez de X; na tela da tropa, o nome dele sai com o sinal ⇌ ao lado do titular.
+        </div>
+        <p class="pequeno suave">
+          Para a troca combinada entre dois militares — um tira o serviço do outro de propósito,
+          com aceite dos dois — use <a routerLink="/trocas">Trocas de serviço</a>. Rendição é
+          outra coisa: o serviço começou com um e terminou com outro.
+        </p>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------- companhias -->
+    <section class="cartao" id="companhias">
+      <div class="cartao-cabeca"><h2>Vagas por companhia</h2></div>
+      <div class="cartao-corpo">
+        <p class="pequeno suave">
+          A companhia da vaga vem do cadastro em
+          <a routerLink="/companhias">Companhias</a>. O mesmo militar concorre às vagas
+          da companhia dele em <strong>vários serviços</strong> ao mesmo tempo — a divisão é por
+          vaga, não por militar.
+        </p>
+        <p>
+          A mesma função pode ter a responsabilidade repartida. Em
+          <a routerLink="/funcoes">Funções de serviço</a> → <em>Vagas</em>, use mais de uma
+          linha, uma por companhia: 2 sentinelas a cargo da 2ª Cia e 3 a cargo da 1ª Cia, por
+          exemplo. Cada linha tem a sua quantidade e os seus postos elegíveis.
+        </p>
+        <p>Com a vaga marcada “a cargo de” uma companhia, três coisas passam a valer:</p>
+        <ul>
+          <li>só militares daquela companhia entram nela;</li>
+          <li>
+            só o sargenteante que responde por ela pode mexer — para os outros, o bloco aparece
+            como somente leitura na Escala do dia;
+          </li>
+          <li>
+            se a companhia não tiver ninguém disponível, a vaga <strong>fica em aberto</strong> e
+            entra na conferência do Painel. O sistema não puxa militar de outra companhia para
+            tapar o buraco: a responsabilidade continua sendo de quem é.
+          </li>
+        </ul>
+        <p>
+          Em <a routerLink="/usuarios">Usuários</a>, marque as companhias pelas quais cada
+          sargenteante responde. Deixando tudo desmarcado, ele mexe em qualquer vaga das funções
+          liberadas — é o jeito certo para quem não reparte a escala por companhia.
+        </p>
+        <div class="destaque">
+          Para a época do ano em que só uma categoria tira determinado serviço, não mexa na
+          quantidade: desmarque o posto. “Só os Sd do Efetivo Variável no Plantão à 2ª Subunidade” é a
+          linha do plantão com a quantidade de sempre e só o Sd EV marcado. Quando voltar a ser
+          dos dois, marque o Sd EP de novo.
+        </div>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------- trocas -->
+    <section class="cartao" id="trocas">
+      <div class="cartao-cabeca"><h2>Trocas de serviço</h2></div>
+      <div class="cartao-corpo">
+        <p>São <strong>dois tipos</strong>, com página própria cada um:</p>
+        <ul>
+          <li><strong><a routerLink="/trocas-simples">Troca simples</a></strong> — um militar
+            assume o serviço de outro. Você escolhe o serviço e quem assume.</li>
+          <li><strong><a routerLink="/trocas">Troca direta</a></strong> — dois militares de dias
+            diferentes trocam de lugar. Você escolhe os dois serviços.</li>
+        </ul>
+        <div class="destaque">
+          Nos dois, <strong>a folga fica com o titular</strong>: quem era o dono do serviço
+          continua gastando a folga dele, e só os nomes mudam de lugar na tabela.
+        </div>
+
+        <h3>Quem aceita</h3>
+        <p>
+          O sargenteante só abre pedido nos serviços que ele pode editar — função liberada e
+          vaga da companhia dele. Para os outros, o caminho é
+          <a routerLink="/solicitacoes">Solicitações</a>. Daí em diante:
+        </p>
+        <ol>
+          <li>se os <strong>dois lados são dele</strong>, o aceite dele já conta e o pedido sobe
+            para o gerente;</li>
+          <li>se o outro lado é de <strong>outra companhia</strong>, o responsável por ela
+            aceita, e o pedido sobe <strong>com os dois aceites</strong>;</li>
+          <li>o <strong>gerente confirma</strong> — e é só aí que a escala muda.</li>
+        </ol>
+        <div class="destaque">
+          Em cada pedido a aplicação <strong>confere e avisa</strong> o que não fecha: quem
+          entra já está de serviço no dia, está fora da escala, não é de um posto previsto para
+          a função, ou ficaria com menos que o intervalo mínimo. O aviso <em>não impede</em> —
+          o comando pode ter razão para aceitar de todo jeito —, mas quem confirma decide
+          sabendo. A conferência roda ao pedir e ao confirmar, porque entre as duas coisas a
+          escala pode mudar.
+        </div>
+        <p>
+          A tela de <a routerLink="/trocas">Trocas de serviço</a> existe para o caso em que os
+          dois militares são de companhias diferentes e nenhum sargenteante pode mexer sozinho
+          na escala do outro.
+        </p>
+        <ol class="passos-numerados">
+          <li>Quem abre escolhe o serviço <strong>do lado dele</strong> e o serviço com que vai trocar.</li>
+          <li>
+            Escolhe o que acontece com a folga: <em>cada um mantém a sua</em> (só os nomes trocam
+            de lugar na tabela) ou <em>a folga acompanha quem vai servir</em>.
+          </li>
+          <li>
+            O pedido fica aguardando. O sargenteante do outro lado vê a troca destacada e aceita
+            ou recusa com uma observação.
+          </li>
+          <li>
+            Aceita, a troca <strong>vale na hora</strong> e os dois lançamentos ficam travados
+            contra a próxima geração automática.
+          </li>
+        </ol>
+        <p>
+          Quando quem pede responde pelos dois lados — o brigada, ou um sargenteante trocando
+          dentro da própria companhia — a troca é aplicada na hora, sem esperar ninguém.
+        </p>
+        <div class="destaque">
+          O sistema recusa a troca que deixaria alguém com dois serviços no mesmo dia, e não
+          aceita troca de serviço que já passou.
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------- boletim -->
+    <section class="cartao" id="boletim">
+      <div class="cartao-cabeca"><h2>Copiar para o Boletim Interno</h2></div>
+      <div class="cartao-corpo">
+        <p>
+          O botão <strong>🗒️ Copiar para BI</strong> monta o texto do dia já no formato da OM,
+          com o cabeçalho por extenso, as seções externa e interna e cada serviço na sua linha.
+          Ele está na <a routerLink="/dia">Escala do dia</a> e também na tela da tropa, um
+          ícone em cada coluna de dia.
+        </p>
+        <p>
+          O negrito vem junto: tudo sai em negrito <em>menos</em> o posto e o nome dos
+          militares, como no modelo. Colando no Word ou no editor do boletim, a formatação é
+          preservada. Se o navegador não deixar, há o botão de copiar sem formatação.
+        </p>
+
+        <h3>Como cada função aparece</h3>
+        <p>
+          No cadastro da função, em <a routerLink="/funcoes">Funções de serviço</a>, há um
+          bloco <em>No Boletim Interno</em> com quatro ajustes:
+        </p>
+        <ul>
+          <li>
+            <strong>Como sai no boletim</strong> — o nome usado no BI, que raramente é o mesmo
+            da escala: “Comandante da Guarda” sai como “Cmt Gd da OM”.
+          </li>
+          <li>
+            <strong>Seção</strong> — externa (serviço fora do batalhão), interna, ou não
+            publicar. A seção externa só aparece no boletim quando tem alguma linha.
+          </li>
+          <li>
+            <strong>Ordem no boletim</strong> — independente da ordem de preenchimento da
+            escala, que serve a outra finalidade.
+          </li>
+          <li>
+            <strong>Publicar mesmo sem ninguém</strong> — para os serviços de sobreaviso, que
+            saem no boletim com o campo em branco.
+          </li>
+        </ul>
+        <div class="destaque">
+          Quando vários militares ocupam a mesma função, eles saem numa linha só, com a sigla
+          do posto aparecendo uma vez e valendo para os seguintes, e o último ligado por “e”:
+          <em>Sd EP ALVES, BARROS, Sd EV CASTRO, JARDIM e PINTO</em>.
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------ previsão -->
+    <section class="cartao" id="previsao">
+      <div class="cartao-cabeca"><h2>Previsão para assinatura</h2></div>
+      <div class="cartao-corpo">
+        <p>
+          Na tela da tropa há o botão <strong>📄 Previsão para assinatura</strong>. Ele monta o
+          documento semanal no formato da OM — cabeçalho do Exército, uma linha por serviço,
+          coluna <em>EFETIVO</em>, as sete colunas de dia e o bloco de assinatura — e manda
+          para a impressora em paisagem. O navegador salva em PDF.
+        </p>
+        <ul>
+          <li>
+            A semana da previsão vai de <strong>quinta a quarta</strong>, diferente da grade
+            domingo–sábado da tela. O dia inicial fica em
+            <a routerLink="/parametros">Parâmetros</a>.
+          </li>
+          <li>As setas da barra andam de semana em semana, e o campo de data pula para qualquer uma.</li>
+          <li>
+            Numa <strong>troca</strong>, sai o titular da folga e, entre parênteses, quem de
+            fato tira o serviço — igual ao modelo em papel.
+          </li>
+        </ul>
+
+        <h3>O que configurar antes da primeira vez</h3>
+        <p>Em <a routerLink="/parametros">Parâmetros</a> → <em>Previsão de Escala</em>:</p>
+        <ul>
+          <li>as quatro linhas do cabeçalho e a observação;</li>
+          <li>
+            <strong>o nome de quem assina</strong> e a função — é o que sai embaixo da data,
+            no lugar da assinatura. Trocou de sargenteante, troca aqui;
+          </li>
+          <li>
+            o <strong>número</strong> da previsão, informado <em>uma vez</em> junto da semana
+            a que ele pertence. As outras semanas são numeradas por contagem, então não é
+            preciso voltar aqui toda semana.
+          </li>
+        </ul>
+        <div class="destaque">
+          Os nomes das linhas do documento não são os do Boletim: a sentinela é
+          <em>Gd Qtl</em> na previsão e <em>Gd da OM</em> no BI. Cada função tem os dois
+          rótulos, editáveis em <a routerLink="/funcoes">Funções de serviço</a>.
+        </div>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------- visão geral -->
+    <section class="cartao" id="visao-geral">
+      <div class="cartao-cabeca"><h2>Visualização geral</h2></div>
+      <div class="cartao-corpo">
+        <p>
+          A aba <a routerLink="/visao-geral">Visualização geral</a> mostra o mês inteiro no
+          formato da planilha antiga: um bloco por serviço, um militar por linha, um dia por
+          coluna. As colunas da esquerda — posto, nome, companhia e a contagem de serviços —
+          ficam fixas, e o mês rola na horizontal.
+        </p>
+
+        <h3>O que cada cor quer dizer</h3>
+        <ul>
+          <li><strong>Número</strong> — os dias de folga que o militar tem naquele dia, na
+            escala daquele serviço (preta, vermelha ou corrida).</li>
+          <li><strong>X em azul</strong> — ele está de serviço nesse dia.</li>
+          <li><strong>Amarelo</strong> — está fora da escala. Passe o mouse para ler o motivo;
+            o lápis abre o lançamento em <em>Retirar da escala</em> para você editar.</li>
+          <li><strong>Verde</strong> — é o dia em que ele se apresenta.</li>
+          <li><strong>Hachurado</strong> — ele não concorre a esse serviço, por posto ou por
+            alteração excepcional.</li>
+          <li><strong>Vermelho claro</strong> — dia de escala vermelha, nas células que não têm
+            cor própria. Serve para achar a coluna de longe.</li>
+          <li><strong>Cinza</strong> — o serviço não ocorre nesse dia.</li>
+        </ul>
+        <p class="pequeno suave">
+          A folga mostrada é a da escala <em>daquele militar</em>: quem está em
+          <a routerLink="/escala-militar">escala corrida</a> mostra a conta corrida mesmo em dia
+          de expediente. A coluna <strong>Ano</strong> conta os serviços dele no ano, em
+          qualquer função.
+        </p>
+
+        <h3>Editar pela planilha</h3>
+        <p>Clique numa célula. A janela mostra:</p>
+        <ul>
+          <li><strong>quem está naquele serviço naquele dia</strong>, com o previsto ao lado e um
+            botão <em>tirar</em> em cada um — é por aqui que se troca quem tira o serviço sem
+            abrir a Escala do dia;</li>
+          <li><strong>escalar ou tirar</strong> o militar da célula;</li>
+          <li><strong>retirar da escala</strong> — o mesmo lançamento da aba
+            <a routerLink="/dispensas">Retirar da escala</a>, já com o militar e o dia
+            preenchidos: período por dias ou até uma data, motivo e aguardar apresentação;</li>
+          <li><strong>corrigir a folga</strong>, escolhendo qual das três contas.</li>
+        </ul>
+        <p>
+          É o mesmo lançamento da <a routerLink="/dia">Escala do dia</a>: mudou aqui, mudou lá.
+          Para pôr outro militar na vaga, clique na célula <em>dele</em> na mesma coluna.
+        </p>
+
+        <h3>Corrigir a folga</h3>
+        <p>
+          Escolha a escala (preta, vermelha ou corrida), digite os dias e grave. O número que
+          você informa é o que a tela passa a mostrar — a conta é em
+          <strong>dias da própria escala</strong>, e o sistema calcula a data certa para dar
+          exatamente aquele número.
+        </p>
+        <div class="destaque">
+          A folga é a <strong>data do último serviço</strong>, não um contador. Se existir um
+          serviço lançado <em>depois</em> da data calculada, ele é mais recente e continua
+          mandando: a tela avisa <strong>qual serviço</strong> e <strong>que número vai
+          aparecer</strong>. Para chegar ao número pedido, apague aquele serviço na Escala do
+          dia.
+        </div>
+        <p class="pequeno suave">
+          No começo do uso é normal ver <strong>—</strong> em muitas células: é militar que ainda
+          não tem serviço nem folga inicial naquela escala. Corrija pela janela, ou informe a
+          folga inicial no <a routerLink="/efetivo">Efetivo</a>; conforme a escala roda, a conta
+          passa a vir sozinha.
+        </p>
+        <p class="pequeno suave">
+          A linha de baixo de cada bloco mostra <em>escalados / previsto</em> no dia: é o jeito
+          rápido de achar a vaga que ficou em aberto. O filtro
+          <em>só militares com movimento</em> esconde quem não tirou nem está fora no mês.
+        </p>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------- baixar -->
+    <section class="cartao" id="baixar">
+      <div class="cartao-cabeca"><h2>Baixar a escala em planilha</h2></div>
+      <div class="cartao-corpo">
+        <p>
+          A aba <a routerLink="/baixar">Baixar escala</a> gera um arquivo
+          <code>.xlsx</code> do período que você escolher — há atalhos para 7 dias, 30 dias, o
+          mês atual e o mês que vem. Abre no Excel, no LibreOffice e no Google Planilhas.
+        </p>
+        <p>As abas:</p>
+        <ul>
+          <li><strong>Escala</strong> — um dia por linha, um serviço por coluna. As linhas de
+            escala vermelha saem em rosa, o feriado vem nomeado e o cabeçalho fica congelado,
+            para rolar o mês sem perder de vista qual coluna é qual. Troca aparece como
+            <code>TITULAR (QUEM TIRA)</code>.</li>
+          <li><strong>uma aba por serviço</strong> — a
+            <a routerLink="/visao-geral">Visualização geral</a> daquele serviço, do jeito que
+            aparece na tela: militar na linha, dia na coluna, a folga na célula e um X onde ele
+            está de serviço, com as mesmas cores. O motivo de quem está fora da escala vai como
+            comentário da célula.</li>
+          <li><strong>Retirados da escala</strong> — quem ficou fora, com motivo e período.</li>
+        </ul>
+        <div class="destaque destaque-alerta">
+          ⚠ Essa planilha é para <strong>consultar sem rede</strong> — imprimir, levar no
+          pendrive, abrir em casa. Ela <strong>não</strong> restaura a aplicação: o que devolve o
+          sistema ao ar é o <code>.sql</code> da aba
+          <a routerLink="/backup">Backup e restauração</a>.
+        </div>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------- saída -->
+    <section class="cartao" id="saida">
+      <div class="cartao-cabeca"><h2>Militar transferido ou desligado</h2></div>
+      <div class="cartao-corpo">
+        <p>
+          Quem já tirou serviço <strong>não pode ser apagado</strong>: o histórico dele é o que
+          sustenta a contagem de folga de todo mundo, e apagá-lo bagunçaria a escala inteira.
+          O sistema recusa a exclusão e aponta o caminho certo.
+        </p>
+        <p>
+          Em <a routerLink="/efetivo">Efetivo</a>, use <strong>Tirar da escala</strong> e informe
+          a partir de que dia ele sai. O que aconteceu antes dessa data fica exatamente como
+          está; a partir dela, ele some das listas e não é mais escalado.
+        </p>
+        <ul>
+          <li>
+            Marcando <em>liberar os serviços dele a partir dessa data</em>, as vagas futuras
+            abrem para a próxima geração preencher com outra pessoa.
+          </li>
+          <li>
+            Trocas em que ele era o titular apenas perdem o vínculo: quem ia tirar o serviço
+            continua escalado, e a folga passa a contar para essa pessoa.
+          </li>
+          <li>Se ele voltar à OM, <strong>Trazer de volta</strong> desfaz tudo.</li>
+        </ul>
+        <p>
+          Remover do cadastro continua existindo, mas só funciona para quem nunca entrou em
+          escala — um cadastro feito por engano, por exemplo.
+        </p>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------- usuários -->
+    <section class="cartao" id="usuarios">
+      <div class="cartao-cabeca"><h2>Usuários e solicitações</h2></div>
+      <div class="cartao-corpo">
+        <p>
+          Crie um usuário <strong>Operador</strong> por companhia e marque só as funções que o
+          sargenteante pode editar — por exemplo Cabo da Guarda, Sentinela e os plantões. Marque
+          também as <strong>companhias</strong> pelas quais ele responde: é isso que impede um
+          sargenteante de mexer na escala do outro dentro da mesma função. Ele entra pelo mesmo
+          endereço e enxerga a Escala do dia, as Trocas e as Solicitações.
+        </p>
+        <p>
+          O que ele não pode editar, ele pede: a solicitação cai na sua caixa em
+          <a routerLink="/solicitacoes">Solicitações</a>, com o dia, a função e a justificativa,
+          e você aceita ou recusa com uma resposta que ele enxerga.
+        </p>
+        <h3>As três caixas de solicitação</h3>
+        <p>
+          Em <a routerLink="/solicitacoes">Solicitações</a>, os pedidos ficam separados em
+          <strong>pendentes</strong> (chegou e ninguém viu), <strong>lidas</strong> (você viu e
+          vai resolver) e <strong>resolvidas</strong>. O botão <em>Marcar como lida</em> move da
+          primeira para a segunda, e o contador do menu conta só as pendentes — assim o número
+          baixa quando você trata a fila, em vez de ficar parado.
+        </p>
+
+        <h3>O que cada usuário pode usar</h3>
+        <p>
+          Dentro do usuário há uma lista de <strong>funcionalidades</strong> — uma para cada tela
+          do menu. O que você desmarcar <strong>desaparece do menu dele</strong> e é recusado
+          pelo servidor, mesmo que ele digite o endereço na barra; a recusa diz qual tela falta,
+          para ele saber o que pedir. Os botões <em>Marcar todas</em> e <em>Desmarcar todas</em>
+          poupam o trabalho de marcar uma por uma.
+        </p>
+        <p>
+          Usuário novo já vem com o básico marcado: Escala do dia, Tipo de escala,
+          Visualização geral, Baixar escala, Trocas e Solicitações. Quem foi criado antes desta lista existir continua
+          exatamente com esse mesmo conjunto, até você mudar.
+        </p>
+        <div class="destaque">
+          Tirar ou dar funcionalidade vale <strong>na hora</strong>: o usuário não precisa sair
+          e entrar de novo. Útil quando alguém sai de férias e você quer fechar o acesso sem
+          apagar o login.
+        </div>
+        <p>
+          Se você liberar <strong>Usuários</strong> para um operador, ele administra os outros
+          operadores — mas não vira gerente por esse caminho: o sistema não deixa ele criar ou
+          editar gerente, nem liberar para alguém uma tela que ele mesmo não usa.
+        </p>
+        <p>
+          O perfil <strong>Gerente</strong> tem acesso total — não há como se trancar fora. O
+          sistema não deixa remover o último gerente ativo nem o usuário com que você está
+          logado.
+        </p>
+      </div>
+    </section>
+
+    <!-- ----------------------------------------------------- parâmetros -->
+    <section class="cartao" id="parametros">
+      <div class="cartao-cabeca"><h2>Parâmetros</h2></div>
+      <div class="cartao-corpo">
+        <ul>
+          <li><strong>Título</strong> — o que aparece no alto da tela da tropa.</li>
+          <li>
+            <strong>Dias livres entre serviços</strong> — 2 de fábrica: quem tirou domingo só
+            volta na quarta.
+          </li>
+          <li><strong>Dias à frente</strong> — o horizonte do botão de aplicar. 30 de fábrica.</li>
+          <li><strong>Permitir troca de serviço</strong> — liga a coluna de troca na edição do dia.</li>
+        </ul>
+        <p>Troque a sua senha aqui também — a senha de fábrica deve ser alterada no primeiro acesso.</p>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------- acesso -->
+    <section class="cartao" id="acesso">
+      <div class="cartao-cabeca"><h2>Endereços e acesso de fora</h2></div>
+      <div class="cartao-corpo">
+        <p>Tudo na mesma porta do site, que é a que a VPN costuma liberar:</p>
+        <ul>
+          <li><strong>Escala da tropa</strong> — <code>http://servidor/</code>, sem login.</li>
+          <li>
+            <strong>Este painel</strong> — <code>http://servidor/admin</code>, com login.
+            É o endereço para editar a escala de casa, pela VPN.
+          </li>
+        </ul>
+        <div class="destaque">
+          Como o painel está na mesma porta do site, quem protege a gestão é o
+          <strong>login</strong>. Troque a senha no primeiro acesso, em
+          <a routerLink="/parametros">Parâmetros</a>, e crie um usuário por sargenteante em
+          <a routerLink="/usuarios">Usuários</a> em vez de compartilhar o do gerente.
+        </div>
+      </div>
+    </section>
+
+    <!-- --------------------------------------------------------- regras -->
+    <section class="cartao" id="regras">
+      <div class="cartao-cabeca"><h2>Como o sistema decide</h2></div>
+      <div class="cartao-corpo">
+        <p>Em ordem, para cada vaga de cada dia:</p>
+        <ol>
+          <li>
+            <strong>Quem está disponível</strong> — de algum dos postos marcados na vaga,
+            ativo, fora de dispensa, que concorre àquela função e ainda não está escalado
+            naquele dia.
+          </li>
+          <li>
+            <strong>Quem tem mais folga</strong> naquela escala. A preta, a vermelha e a corrida
+            têm contas separadas: tirar serviço na preta zera só a preta.
+          </li>
+          <li>
+            <strong>Intervalo</strong> — quem tirou serviço há menos de 2 dias é deixado de fora.
+            Essa regra só cede quando não há mais ninguém daquela escala disponível, e o Painel
+            avisa toda vez que isso acontece.
+          </li>
+          <li>
+            <strong>Empate</strong> — vai para o mais moderno, salvo nas funções que declaram
+            preferir os mais antigos. Quando a vaga aceita mais de um posto, a hierarquia entra
+            antes: o Sd EP é mais antigo que o Sd EV se for essa a ordem em Postos.
+          </li>
+          <li>
+            <strong>Em qual função cada um fica</strong> — decidido depois, entre os que já estão
+            escalados no dia, pela habilitação e pela antiguidade.
+          </li>
+        </ol>
+        <div class="destaque">
+          A folga vem da <strong>data</strong> do último serviço, não da contagem. Quantos
+          serviços o militar tirou no mês ou no ano não importa. Por isso, apagar um serviço faz
+          a folga voltar a contar da data anterior, sozinha — sem bagunçar os outros dias, como
+          acontecia na planilha.
+        </div>
+
+        <h3>O número que aparece na tela</h3>
+        <p>
+          A folga é guardada como data, mas é <strong>mostrada em dias da própria escala</strong>,
+          que é como a tropa conta e como a planilha de parede contava. Quem tirou serviço na
+          quinta tem <strong>1</strong> dia de folga preta na sexta e <strong>2</strong> na
+          segunda — sábado e domingo não entram na conta da preta. O calendário diria 4.
+        </p>
+        <ul>
+          <li>dia sem expediente não acumula folga <strong>preta</strong>;</li>
+          <li>dia de expediente não acumula folga <strong>vermelha</strong>;</li>
+          <li>na <strong>corrida</strong> todo dia conta, então a conta coincide com o calendário;</li>
+          <li>feriado no meio da semana sai da conta da preta e entra na da vermelha, porque
+            virou dia sem expediente.</li>
+        </ul>
+        <p class="pequeno suave">
+          A fila continua ordenada pela data: quem serviu mais cedo tem mais dias acumulados em
+          qualquer das duas unidades, então a ordem é a mesma. A diferença é só no número que
+          você lê.
+        </p>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------------- tropa -->
+    <section class="cartao" id="tropa">
+      <div class="cartao-cabeca"><h2>O que a tropa vê</h2></div>
+      <div class="cartao-corpo">
+        <p>
+          Na porta 80, sem login, qualquer um na rede do quartel vê a escala publicada. A tela
+          <strong>abre sempre na semana corrente</strong>, que é o que a tropa procura; quem
+          precisar de outra semana ou do mês inteiro usa os botões logo acima da tabela. Os dias
+          de escala vermelha saem pintados de vermelho e os alterados vêm marcados.
+        </p>
+        <p>
+          Em <a routerLink="/parametros">Parâmetros</a> você decide <strong>até onde</strong> a
+          tropa pode navegar: três meses (padrão), só o mês corrente, só a semana corrente, ou
+          um período que você define. Fora da janela liberada, nenhum nome é entregue.
+        </p>
+        <ul>
+          <li>
+            <strong>Gerar PDF desta semana</strong> — cada semana tem o botão. Abre a impressão
+            do navegador, onde se escolhe “Salvar como PDF” ou a impressora do quadro. Sai em A4
+            deitado, uma semana por página.
+          </li>
+          <li>
+            <strong>Minha previsão</strong> — o militar procura o próprio nome e vê a folga de
+            cada escala e os próximos serviços dele.
+          </li>
+          <li>
+            <strong>🗒️ por dia</strong> — monta o Boletim Interno daquele dia, pronto para copiar.
+          </li>
+        </ul>
+        <p>
+          Essa porta só enxerga a parte pública do sistema: as telas de gerência não existem
+          nela, nem digitando o endereço.
+        </p>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------- problemas -->
+    <section class="cartao" id="problemas">
+      <div class="cartao-cabeca"><h2>Problemas comuns</h2></div>
+      <div class="cartao-corpo">
+        <details class="faq">
+          <summary>Mudei alguma coisa e a tropa continua vendo a escala antiga</summary>
+          <p>
+            Falta clicar em <strong>Aplicar atualização da escala</strong>, no Painel. Enquanto
+            não clicar, a tropa vê o último retrato publicado. O Painel avisa quando há
+            alterações não publicadas.
+          </p>
+        </details>
+        <details class="faq">
+          <summary>Um militar aparece escalado mesmo estando dispensado</summary>
+          <p>
+            A dispensa foi lançada depois da geração. O quadro de conferência do Painel lista
+            esses casos; gere de novo ou troque à mão na Escala do dia.
+          </p>
+        </details>
+        <details class="faq">
+          <summary>Sempre o mesmo militar está entrando de serviço</summary>
+          <p>
+            Quase sempre é falta da data de início de contagem: quem está sem data é tratado como
+            quem nunca tirou serviço e entra na frente de todos. Veja em Efetivo quantos estão
+            assim e use <strong>Folga inicial em lote</strong>.
+          </p>
+        </details>
+        <details class="faq">
+          <summary>Aparecem vagas em aberto todos os dias</summary>
+          <ul>
+            <li>A função pede mais militares de um posto do que existe de efetivo disponível.</li>
+            <li>O posto da vaga não tem militar nenhum cadastrado.</li>
+            <li>A função exige habilitação e ninguém marcado como habilitado está livre.</li>
+            <li>Muita gente de dispensa no mesmo período.</li>
+          </ul>
+        </details>
+        <details class="faq">
+          <summary>O intervalo de 2 dias está sendo furado</summary>
+          <p>
+            Isso só acontece quando não há mais ninguém daquela escala disponível no dia. A saída
+            é aumentar o efetivo que concorre àquela função, reduzir a quantidade de vagas ou
+            definir um intervalo próprio menor só para aquela função.
+          </p>
+        </details>
+        <details class="faq">
+          <summary>Apaguei um serviço por engano</summary>
+          <p>
+            Não há problema: a folga volta a contar da data anterior sozinha. Gere de novo e o
+            dia é refeito — desde que o dia não esteja travado por uma edição manual.
+          </p>
+        </details>
+        <details class="faq">
+          <summary>O sargenteante não consegue editar um serviço</summary>
+          <p>
+            Em <a routerLink="/usuarios">Usuários</a>, confira quais funções estão marcadas para
+            ele. O que não estiver marcado aparece como somente leitura, e ele deve pedir pela
+            tela de solicitações.
+          </p>
+        </details>
+        <details class="faq">
+          <summary>Importei o CSV e várias linhas foram recusadas</summary>
+          <p>
+            O motivo vem escrito em cada linha do relatório. O mais comum é o Posto/Graduação não
+            bater com nenhum cadastrado — acentuação e maiúsculas não importam, mas o nome
+            precisa existir. A janela de importação lista os nomes aceitos.
+          </p>
+        </details>
+      </div>
+    </section>
+
+    <!-- --------------------------------------------------------- backup -->
+    <section class="cartao" id="backup">
+      <div class="cartao-cabeca"><h2>Cópia de segurança</h2></div>
+      <div class="cartao-corpo">
+        <p>
+          Os dados ficam no banco dentro do servidor, não neste navegador. A aba
+          <a routerLink="/backup">Backup e restauração</a>, no menu, tem dois botões, e
+          nenhum deles exige mexer no servidor.
+        </p>
+
+        <h3>Gerar e baixar</h3>
+        <p>
+          <strong>⬇ Gerar e baixar backup</strong> monta um arquivo <code>.sql</code> com
+          <em>tudo</em> — efetivo, postos, funções e vagas, dispensas, calendário, a escala de
+          trabalho e a escala que a tropa vê — e baixa no seu computador. O nome já vem com a
+          data: <code>escala-2026-11-18.sql</code>.
+        </p>
+        <div class="destaque">
+          Guarde o arquivo <strong>fora do servidor</strong>: num pendrive, na sua pasta de rede
+          ou no seu computador. Backup que só existe na mesma máquina não salva de nada quando a
+          máquina é o problema. Vale gerar um depois de cada fechamento de mês e antes de
+          qualquer mudança grande (importar CSV, apagar função, trocar as vagas).
+        </div>
+
+        <h3>Restaurar</h3>
+        <p>
+          Escolha o arquivo e clique em <strong>Restaurar e substituir tudo</strong>. O sistema
+          confere se é mesmo um backup da escala e pede confirmação antes.
+        </p>
+        <div class="destaque destaque-alerta">
+          ⚠ Restaurar <strong>apaga</strong> a escala que está no ar e põe o conteúdo do arquivo
+          no lugar. Não há como desfazer. <strong>Gere um backup do estado atual antes</strong>,
+          mesmo que você ache que não vai precisar — se o arquivo restaurado estiver errado, ele
+          é o único caminho de volta.
+        </div>
+        <p>
+          Depois de restaurar, confira a Escala do dia e clique em <em>Aplicar atualização</em>
+          no Painel se a tropa precisar ver o estado restaurado.
+        </p>
+        <p class="pequeno suave">
+          Quem gera e restaura é o <strong>Gerente</strong> e quem ele tiver marcado com a
+          funcionalidade <em>Backup e restauração</em> em
+          <a routerLink="/usuarios">Usuários</a>. Sem isso, o sargenteante não vê esses botões.
+        </p>
+      </div>
+    </section>
+  </div>
+</div>

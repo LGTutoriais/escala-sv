@@ -1,0 +1,52 @@
+/* Matriz companhia × dia da semana corrente. A primeira coluna fica larga
+   porque é o que se lê primeiro; as de número ficam estreitas e centradas, para
+   a coluna virar uma soma que se confere de cima a baixo. */
+.matriz-vagas {
+  width: 100%;
+
+  th[scope='row'] { text-align: left; font-weight: 600; white-space: nowrap; padding-right: 1rem; }
+
+  /* Caixa de quantidade: a célula dá o respiro e o campo fica centrado nela.
+     Com o padding global da tabela mais o do input, a caixa encostava na
+     vizinha e a coluna deixava de se ler como uma coluna de números. */
+  .num {
+    width: 4.8rem;
+    text-align: center;
+    padding: .35rem .45rem;
+    vertical-align: middle;
+  }
+  .num input {
+    width: 100%;
+    max-width: 3.6rem;
+    text-align: center;
+    margin: 0 auto;
+    padding: .35rem .3rem;
+    display: block;
+  }
+
+  /* Cota própria do dia: a borda distingue do que vem do padrão. */
+  .num input.do-dia { border-color: var(--primario); border-width: 2px; }
+
+  thead th { padding: .45rem .45rem; }
+  thead .dia-nome { display: block; font-size: .7rem; text-transform: uppercase; }
+  thead .dia-data { display: block; font-weight: 700; font-size: .95rem; }
+
+  /* Fim de semana sombreado e hoje marcado: são os recortes que se procura. */
+  .col-fds { background: rgba(185, 28, 28, .06); }
+  .col-hoje { box-shadow: inset 0 3px 0 var(--acento); }
+
+  tfoot td, tfoot th { border-top: 2px solid var(--borda); }
+
+  /* A linha "qualquer companhia" é de outra natureza: não é uma companhia. */
+  .linha-geral th[scope='row'] { font-style: italic; color: var(--texto-fraco); }
+}
+
+.postos-linha { display: flex; flex-wrap: wrap; gap: .35rem .9rem; padding: .1rem 0; }
+.postos-linha .marcavel { gap: .3rem; }
+
+.barra-semana {
+  gap: .5rem;
+  margin: .8rem 0 .4rem;
+  flex-wrap: wrap;
+}
+.rotulo-semana { display: flex; align-items: center; gap: .5rem; flex: 1 1 auto; }

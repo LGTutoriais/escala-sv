@@ -1,0 +1,178 @@
+<div class="entre cabecalho">
+  <div>
+    <h1>Usuários</h1>
+    <p class="suave pequeno">
+      Crie um usuário por companhia e marque só as funções que o sargenteante pode editar.
+      O que não for liberado ele pede pela tela de solicitações.
+    </p>
+  </div>
+  <button class="btn btn-primario" (click)="novo()">Novo usuário</button>
+</div>
+
+@if (carregando()) {
+  <div class="cartao carregando">Carregando…</div>
+} @else {
+  <div class="cartao rolavel">
+    <table>
+      <thead>
+        <tr>
+          <th>Login</th><th>Nome</th><th>Companhia</th><th>Perfil</th>
+          <th>Pode editar</th><th>Companhias</th><th>Funcionalidades</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (u of usuarios(); track u.id) {
+          <tr>
+            <td><strong>{{ u.login }}</strong></td>
+            <td>{{ u.nome }}</td>
+            <td>{{ u.secao || '—' }}</td>
+            <td>
+              @if (u.papel === 'ADMIN') {
+                <span class="selo selo-ok">gerente</span>
+              } @else {
+                <span class="selo selo-preta">operador</span>
+              }
+              @if (!u.ativo) { <span class="selo selo-aviso">inativo</span> }
+            </td>
+            <td>
+              @if (u.papel === 'ADMIN') {
+                <span class="suave pequeno">tudo</span>
+              } @else if (u.funcoes?.length) {
+                <span class="pequeno">{{ nomesDasFuncoes(u) }}</span>
+              } @else {
+                <span class="selo selo-aviso">nenhuma função</span>
+              }
+            </td>
+            <td>
+              @if (u.papel === 'ADMIN') {
+                <span class="suave pequeno">todas</span>
+              } @else if (u.companhias?.length) {
+                <span class="pequeno">{{ nomesDasCompanhias(u) }}</span>
+              } @else {
+                <span class="minusculo fraco">sem recorte</span>
+              }
+            </td>
+            <td>
+              <span class="pequeno">{{ resumoDasPermissoes(u) }}</span>
+            </td>
+            <td>
+              <div class="acoes-linha">
+                <button class="btn btn-p" (click)="editar(u)">Editar</button>
+                <button class="btn btn-p btn-sutil" (click)="remover(u)">Remover</button>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+@if (editando(); as r) {
+  <div class="cortina" (click)="editando.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>{{ r.id ? 'Editar usuário' : 'Novo usuário' }}</h2>
+        <button class="btn btn-sutil" (click)="editando.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <div class="campos">
+          <div class="campo">
+            <label for="login">Login</label>
+            <input id="login" type="text" placeholder="sgt.1cia"
+                   [ngModel]="r.login" (ngModelChange)="mudar('login', $event)" />
+          </div>
+          <div class="campo">
+            <label for="nome">Nome</label>
+            <input id="nome" type="text" [ngModel]="r.nome" (ngModelChange)="mudar('nome', $event)" />
+          </div>
+          <div class="campo">
+            <label for="secao">Companhia</label>
+            <input id="secao" type="text" placeholder="1ª 1ª Cia"
+                   [ngModel]="r.secao" (ngModelChange)="mudar('secao', $event)" />
+          </div>
+          <div class="campo">
+            <label for="senha">{{ r.id ? 'Nova senha (deixe vazio para manter)' : 'Senha inicial' }}</label>
+            <input id="senha" type="password" autocomplete="new-password"
+                   [ngModel]="r.senha" (ngModelChange)="mudar('senha', $event)" />
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="papel">Perfil</label>
+          <select id="papel" [ngModel]="r.papel" (ngModelChange)="mudar('papel', $event)">
+            <option value="OPERADOR">Operador — edita só as funções liberadas</option>
+            <option value="ADMIN">Gerente — acesso total à escala</option>
+          </select>
+        </div>
+
+        @if (r.papel === 'OPERADOR') {
+          <h3 class="secao-titulo">O que este usuário pode usar</h3>
+          <p class="ajuda">
+            Cada item é uma tela do menu. O que ficar desmarcado desaparece do menu dele e
+            é recusado pelo servidor, mesmo que ele digite o endereço.
+          </p>
+          <div class="acoes-linha espaco">
+            <button type="button" class="btn btn-p btn-sutil" (click)="marcarTodasPermissoes(true)">
+              Marcar todas
+            </button>
+            <button type="button" class="btn btn-p btn-sutil" (click)="marcarTodasPermissoes(false)">
+              Desmarcar todas
+            </button>
+          </div>
+          <div class="grade-funcoes grade-permissoes">
+            @for (p of catalogo().permissoes; track p.chave) {
+              <label class="marcavel" [title]="p.ajuda">
+                <input type="checkbox" [ngModel]="r.permissoes[p.chave]"
+                       (ngModelChange)="alternarPermissao(p.chave, $event)" />
+                <span>
+                  {{ p.rotulo }}
+                  <span class="minusculo fraco bloco">{{ p.ajuda }}</span>
+                </span>
+              </label>
+            }
+          </div>
+
+          <h3 class="secao-titulo">Funções que este usuário pode editar</h3>
+          <div class="grade-funcoes">
+            @for (f of funcoes(); track f.id) {
+              <label class="marcavel">
+                <input type="checkbox" [ngModel]="r.funcoes[f.id]" (ngModelChange)="alternarFuncao(f.id, $event)" />
+                {{ f.nome }}
+              </label>
+            }
+          </div>
+
+          <h3 class="secao-titulo">Companhias pelas quais ele responde</h3>
+          <p class="ajuda">
+            Quando uma vaga é “a cargo de” uma companhia, só quem responde por ela pode mexer.
+            Deixando tudo desmarcado, ele mexe em qualquer vaga das funções acima — use assim
+            se a sua escala não é repartida por companhia.
+          </p>
+          <div class="grade-funcoes">
+            @for (c of companhias(); track c) {
+              <label class="marcavel">
+                <input type="checkbox" [ngModel]="r.companhias[c]"
+                       (ngModelChange)="alternarCompanhia(c, $event)" />
+                {{ c }}
+              </label>
+            } @empty {
+              <p class="minusculo fraco">
+                Nenhuma companhia no efetivo ainda. Importe o CSV com a coluna Companhia.
+              </p>
+            }
+          </div>
+        }
+
+        <label class="marcavel espaco">
+          <input type="checkbox" [ngModel]="r.ativo" (ngModelChange)="mudar('ativo', $event)" />
+          Usuário ativo
+        </label>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="editando.set(null)">Cancelar</button>
+        <button class="btn btn-primario" (click)="salvar()">Salvar</button>
+      </div>
+    </div>
+  </div>
+}

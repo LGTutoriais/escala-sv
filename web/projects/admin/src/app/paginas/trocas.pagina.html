@@ -1,0 +1,291 @@
+<div class="entre cabecalho">
+  <div>
+    <h1>Trocas de serviço</h1>
+    <p class="suave pequeno">
+      Dois militares trocam de dia entre si, e a <strong>folga de cada um fica com o seu
+      titular</strong>.
+      @if (auth.ehAdmin()) {
+        A troca que você lança entra na escala na hora — não é pedido e não espera aceite. Os
+        pedidos que chegam das companhias aparecem abaixo, para confirmar ou recusar.
+      } @else {
+        Aqui aparecem só os serviços que você edita. Para trocar com serviço de outra
+        companhia, o caminho é <a routerLink="/solicitacoes">Solicitações</a>: lá a escolha é
+        livre e o pedido passa pelo aceite dos dois lados.
+      }
+    </p>
+  </div>
+  <button class="btn btn-primario" (click)="abrirProposta()">
+    {{ auth.ehAdmin() ? 'Nova Troca' : 'Pedir troca direta' }}
+  </button>
+</div>
+
+@if (trocaRetroativa()) {
+  <div class="aviso aviso-atencao">
+    <strong>Troca em dia que já passou está liberada.</strong>
+    É para acertar a escala do começo de uso. Mexer no passado muda a conta de folga de quem
+    já tirou serviço — desligue em <em>Parâmetros</em> quando terminar.
+  </div>
+}
+
+@if (aguardandoVoce().length) {
+  <div class="aviso aviso-atencao">
+    <strong>{{ aguardandoVoce().length }} troca(s) esperando a sua resposta.</strong>
+  </div>
+}
+
+@if (carregando()) {
+  <div class="cartao carregando">Carregando…</div>
+} @else {
+  @for (t of trocas(); track t.id) {
+    <section class="cartao troca" [class.destacada]="t.aguardandoVoce">
+      <div class="cartao-cabeca">
+        @if (t.status === 'PENDENTE') { <span class="selo selo-aviso">aguardando aceite</span> }
+        @if (t.status === 'ACEITA') { <span class="selo selo-ok">aceita e aplicada</span> }
+        @if (t.status === 'RECUSADA') { <span class="selo selo-perigo">recusada</span> }
+        @if (t.status === 'CANCELADA') { <span class="selo selo-preta">cancelada</span> }
+        <span class="pequeno suave">
+          pedida por {{ t.solicitante?.nome || t.solicitante?.login }}
+        </span>
+        <span class="crescer"></span>
+        <span class="minusculo fraco">{{ dataHoraBr(t.criadoEm) }}</span>
+      </div>
+
+      <div class="cartao-corpo">
+        <div class="lados">
+          <div class="lado">
+            <strong>{{ nomeDoLado(t.escalacaoA) }}</strong>
+            <span class="pequeno suave">
+              {{ t.escalacaoA?.funcao?.nome }} · {{ dataBr(t.escalacaoA?.data) }}
+            </span>
+            @if (t.escalacaoA?.companhia) {
+              <span class="selo selo-corrida">{{ t.escalacaoA?.companhia }}</span>
+            }
+          </div>
+          <div class="seta" aria-hidden="true">⇄</div>
+          <div class="lado">
+            <strong>{{ nomeDoLado(t.escalacaoB) }}</strong>
+            <span class="pequeno suave">
+              {{ t.escalacaoB?.funcao?.nome }} · {{ dataBr(t.escalacaoB?.data) }}
+            </span>
+            @if (t.escalacaoB?.companhia) {
+              <span class="selo selo-corrida">{{ t.escalacaoB?.companhia }}</span>
+            }
+          </div>
+        </div>
+
+        <p class="motivo">{{ t.justificativa }}</p>
+
+        <p class="minusculo fraco">
+          A folga de cada um continua onde está: só os nomes trocam de lugar na tabela.
+        </p>
+
+        @if (t.resposta) {
+          <div class="aviso" [class.aviso-ok]="t.status === 'ACEITA'"
+               [class.aviso-erro]="t.status === 'RECUSADA'">
+            <strong>{{ t.respondidoPor?.nome || 'Resposta' }}:</strong> {{ t.resposta }}
+            <span class="minusculo bloco">{{ dataHoraBr(t.respondidoEm) }}</span>
+          </div>
+        }
+
+        <div class="linha acoes-troca">
+          @if (t.aguardandoVoce) {
+            <button class="btn btn-primario btn-p" (click)="abrirResposta(t, true)">Aceitar a troca</button>
+            <button class="btn btn-p" (click)="abrirResposta(t, false)">Recusar</button>
+          }
+          @if (podeCancelar(t)) {
+            <button class="btn btn-p btn-sutil" (click)="cancelar(t)">Cancelar pedido</button>
+          }
+        </div>
+      </div>
+    </section>
+  } @empty {
+    <div class="cartao vazio">Nenhuma troca registrada.</div>
+  }
+}
+
+@if (propondo()) {
+  <div class="cortina" (click)="propondo.set(false)">
+    <div class="modal largo" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>{{ auth.ehAdmin() ? 'Nova Troca' : 'Pedir troca direta' }}</h2>
+        <button class="btn btn-sutil" (click)="propondo.set(false)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <p class="pequeno suave">
+          Escolha o serviço do seu lado e o serviço com que ele vai trocar. Se o outro lado for
+          de companhia diferente, o pedido fica aguardando o aceite do sargenteante dela.
+        </p>
+
+        <div class="escolha-lado">
+          <h3>1. O serviço do seu lado</h3>
+          <div class="campo">
+            <label for="dataA">Dia</label>
+            <input id="dataA" type="date" [ngModel]="ladoA().data"
+                   (ngModelChange)="mudarData('A', $event)" />
+          </div>
+          @if (ladoA().carregando) {
+            <p class="suave pequeno">Carregando o dia…</p>
+          } @else {
+            <div class="lista-selecao lista-servicos">
+              @for (s of servicosDe('A'); track s.escalado.id) {
+                <label class="marcavel linha-servico">
+                  <input type="radio" name="ladoA" [checked]="ladoA().escalacaoId === s.escalado.id"
+                         (change)="escolher('A', s.escalado.id)" />
+                  {{ rotuloServico(s) }}
+                </label>
+              } @empty {
+                <p class="vazio pequeno">Nenhum serviço seu neste dia.</p>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="escolha-lado">
+          <h3>2. O serviço com que vai trocar</h3>
+          <div class="campo">
+            <label for="dataB">Dia</label>
+            <input id="dataB" type="date" [ngModel]="ladoB().data"
+                   (ngModelChange)="mudarData('B', $event)" />
+          </div>
+          @if (ladoB().carregando) {
+            <p class="suave pequeno">Carregando o dia…</p>
+          } @else {
+            <div class="lista-selecao lista-servicos">
+              @for (s of servicosDe('B'); track s.escalado.id) {
+                <label class="marcavel linha-servico">
+                  <input type="radio" name="ladoB" [checked]="ladoB().escalacaoId === s.escalado.id"
+                         (change)="escolher('B', s.escalado.id)" />
+                  {{ rotuloServico(s) }}
+                </label>
+              } @empty {
+                <p class="vazio pequeno">Nenhum serviço neste dia.</p>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="destaque">
+          <strong>A folga de cada um fica onde está.</strong> Só os nomes trocam de lugar na
+          tabela: quem era titular do serviço continua gastando a folga dele. Vale para os dois
+          tipos de troca.
+        </div>
+
+        <div class="campo">
+          <label for="just">
+            {{ auth.ehAdmin() ? 'Observação (opcional)' : 'Motivo da troca' }}
+          </label>
+          <textarea id="just" rows="3" placeholder="Ex.: os dois combinaram por motivo particular."
+                    [ngModel]="justificativa()" (ngModelChange)="justificativa.set($event)"></textarea>
+        </div>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="propondo.set(false)">Cancelar</button>
+        <button class="btn btn-primario" (click)="enviar()" [disabled]="salvando()">
+          {{ salvando() ? (auth.ehAdmin() ? 'Lançando…' : 'Enviando…')
+              : auth.ehAdmin() ? 'Lançar a troca' : 'Pedir a troca' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (respondendo(); as r) {
+  <div class="cortina" (click)="respondendo.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>{{ r.aceitar ? 'Aceitar a troca' : 'Recusar a troca' }}</h2>
+        <button class="btn btn-sutil" (click)="respondendo.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        @if (r.aceitar) {
+          <div class="aviso aviso-atencao pequeno">
+            Ao aceitar, a troca é aplicada na escala na hora e os dois lançamentos ficam
+            travados contra a próxima geração automática.
+          </div>
+        }
+        <div class="campo">
+          <label for="resp">Observação (opcional)</label>
+          <textarea id="resp" rows="3" [ngModel]="r.resposta"
+                    (ngModelChange)="mudarResposta($event)"></textarea>
+        </div>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="respondendo.set(null)">Cancelar</button>
+        <button class="btn" [class.btn-primario]="r.aceitar" [class.btn-perigo]="!r.aceitar"
+                (click)="responder()">
+          {{ r.aceitar ? 'Aceitar e aplicar' : 'Recusar' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<section class="cartao">
+  <div class="cartao-cabeca">
+    <h2>⇄ Trocas em vigor na escala</h2>
+    <span class="crescer"></span>
+    <input class="busca-vigor" type="search" placeholder="militar, serviço, data…"
+           [ngModel]="filtroVigor()" (ngModelChange)="filtroVigor.set($event)" />
+  </div>
+  <div class="cartao-corpo">
+    <p class="pequeno suave">
+      Tudo o que está marcado como troca na escala dos próximos 60 dias — tanto o que veio de
+      pedido aceito quanto o que o brigada lançou direto na
+      <a routerLink="/dia">Escala do dia</a>. Quem aparece na tabela é quem tira o serviço; a
+      folga conta para o titular.
+    </p>
+
+    @if (carregando()) {
+      <p class="carregando">Carregando…</p>
+    } @else {
+      <div class="rolavel">
+        <table>
+          <thead>
+            <tr>
+              <th>Serviço</th><th>Dia 1</th><th>Dia 2</th>
+              <th>Militar 1</th><th>Militar 2</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Uma linha por TROCA, não por lançamento: a troca direta tem dois
+                 dias e dois militares, e ver as duas pontas juntas é o que diz
+                 se o acerto está certo. -->
+            @for (p of paresEmVigor(); track p.a.escalacaoId) {
+              <tr>
+                <td>
+                  {{ servicoDoPar(p) }}
+                  @if (p.a.companhia) {
+                    <span class="minusculo fraco bloco">{{ p.a.companhia }}</span>
+                  }
+                </td>
+                <td class="mono">{{ dataBr(p.a.data) }}</td>
+                <td class="mono">{{ dataBr(p.b.data) }}</td>
+                <td>
+                  <strong>{{ p.a.quemTira }}</strong>
+                  <span class="minusculo fraco bloco">folga de {{ p.a.titular }}</span>
+                </td>
+                <td>
+                  <strong>{{ p.b.quemTira }}</strong>
+                  <span class="minusculo fraco bloco">folga de {{ p.b.titular }}</span>
+                </td>
+                <td>
+                  @if (p.a.podeEditar && p.b.podeEditar) {
+                    <button class="btn btn-p btn-sutil" (click)="desfazerPar(p)">Desfazer</button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="vazio">
+                  {{ filtroVigor()
+                    ? 'Nenhuma troca direta com esse termo.'
+                    : 'Nenhuma troca direta em vigor nos próximos 60 dias. Troca simples — um assume o serviço de outro — aparece na página de Troca simples.' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>

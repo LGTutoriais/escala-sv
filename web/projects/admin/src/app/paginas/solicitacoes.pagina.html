@@ -1,0 +1,351 @@
+<div class="entre cabecalho">
+  <div>
+    <h1>Solicitações de alteração</h1>
+    <p class="suave pequeno">
+      @if (auth.ehAdmin()) {
+        Pedidos das companhias sobre serviços que elas não editam direto.
+      } @else {
+        Dentro da sua companhia você altera direto nas páginas de troca. Aqui ficam os
+        pedidos que envolvem militar ou serviço de outra companhia.
+      }
+    </p>
+  </div>
+  @if (aba() === 'LIVRE' && !auth.ehAdmin()) {
+    <button class="btn btn-primario" (click)="abrirNova()">Nova solicitação</button>
+  }
+  @if (aba() !== 'LIVRE') {
+    <button class="btn btn-primario" (click)="abrirPedido()">
+      Pedir troca {{ aba() === 'SIMPLES' ? 'simples' : 'direta' }}
+    </button>
+  }
+</div>
+
+<!-- Três espécies de pedido. As duas primeiras são trocas: o aceite das partes
+     interessadas aplica a alteração na escala sozinho. A terceira é texto. -->
+<nav class="caixas abas-tipo">
+  @if (podeTrocar()) {
+  <button class="caixa" [class.ativa]="aba() === 'SIMPLES'" (click)="escolherAba('SIMPLES')">
+    Troca simples
+    @if (suasSimples()) { <span class="conta conta-alerta">{{ suasSimples() }}</span> }
+    @else if (trocasSimples().length) { <span class="conta">{{ trocasSimples().length }}</span> }
+  </button>
+  <button class="caixa" [class.ativa]="aba() === 'DIRETA'" (click)="escolherAba('DIRETA')">
+    Troca direta
+    @if (suasDiretas()) { <span class="conta conta-alerta">{{ suasDiretas() }}</span> }
+    @else if (trocasDiretas().length) { <span class="conta">{{ trocasDiretas().length }}</span> }
+  </button>
+  }
+  <button class="caixa" [class.ativa]="aba() === 'LIVRE'" (click)="escolherAba('LIVRE')">
+    Personalizada
+    @if (pendentes().length) { <span class="conta conta-alerta">{{ pendentes().length }}</span> }
+  </button>
+</nav>
+
+@if (carregando()) {
+  <div class="cartao carregando">Carregando…</div>
+} @else if (aba() !== 'LIVRE') {
+  <p class="suave pequeno margem-baixo">
+    @if (aba() === 'SIMPLES') {
+      Um militar assume o serviço de outro; a folga continua contando para o titular.
+    } @else {
+      Dois militares trocam de dia entre si; cada folga fica com o seu titular.
+    }
+    O responsável pelo outro lado aceita, o gerente confirma e a escala é alterada na hora.
+  </p>
+  <p class="suave pequeno margem-baixo">
+    Aqui a escolha é <strong>livre</strong>: qualquer serviço, qualquer militar, de qualquer
+    companhia — é um pedido, e nada entra na escala sem o aceite de quem tem os militares.
+    Para alterar direto o que é da sua companhia, use
+    @if (aba() === 'SIMPLES') { <a routerLink="/trocas-simples">Troca simples</a> }
+    @else { <a routerLink="/trocas">Troca direta</a> } no menu.
+  </p>
+
+  @for (t of trocasDaAba(); track t.id) {
+    <section class="cartao troca" [class.destacada]="t.aguardandoVoce">
+      <div class="cartao-cabeca">
+        @if (t.status === 'PENDENTE') { <span class="selo selo-aviso">aguardando aceite</span> }
+        @if (t.status === 'AGUARDANDO_GERENTE') {
+          <span class="selo selo-corrida">com o gerente</span>
+        }
+        <strong>{{ t.resumo }}</strong>
+        <span class="crescer"></span>
+        <span class="minusculo fraco">{{ dataHoraBr(t.criadoEm) }}</span>
+      </div>
+      <div class="cartao-corpo">
+        <p class="minusculo fraco">
+          {{ rotuloDoStatus(t) }} · pedido por
+          {{ t.solicitante?.nome || t.solicitante?.login }}
+          @if (t.aceiteOutroPor) {
+            · aceite de {{ t.aceiteOutroPor.nome || t.aceiteOutroPor.login }}
+            em {{ dataHoraBr(t.aceiteOutroEm) }}
+          }
+        </p>
+        <p class="texto-pedido">{{ t.justificativa }}</p>
+        <div class="linha acoes-pedido">
+          @if (t.aguardandoVoce) {
+            <button class="btn btn-primario btn-p" (click)="abrirRespostaTroca(t, true)">
+              {{ auth.ehAdmin() ? 'Confirmar e aplicar' : 'Aceitar' }}
+            </button>
+            <button class="btn btn-perigo btn-p" (click)="abrirRespostaTroca(t, false)">Recusar</button>
+          }
+          @if (podeCancelarTroca(t)) {
+            <button class="btn btn-p btn-sutil" (click)="cancelarTroca(t)">Cancelar o pedido</button>
+          }
+        </div>
+      </div>
+    </section>
+  } @empty {
+    <div class="cartao vazio">
+      Nenhum pedido de troca {{ aba() === 'SIMPLES' ? 'simples' : 'direta' }} em andamento.
+    </div>
+  }
+} @else {
+  <!-- Três caixas: o que chegou e ninguém viu, o que já foi visto e está em
+       andamento, e o que já foi respondido. -->
+  <nav class="caixas">
+    <button class="caixa" [class.ativa]="caixa() === 'PENDENTES'" (click)="caixa.set('PENDENTES')">
+      Pendentes
+      @if (pendentes().length) { <span class="conta conta-alerta">{{ pendentes().length }}</span> }
+    </button>
+    <button class="caixa" [class.ativa]="caixa() === 'LIDAS'" (click)="caixa.set('LIDAS')">
+      Lidas
+      @if (lidas().length) { <span class="conta">{{ lidas().length }}</span> }
+    </button>
+    <button class="caixa" [class.ativa]="caixa() === 'RESOLVIDAS'" (click)="caixa.set('RESOLVIDAS')">
+      Resolvidas
+      @if (resolvidas().length) { <span class="conta">{{ resolvidas().length }}</span> }
+    </button>
+  </nav>
+
+  @for (s of visiveis(); track s.id) {
+    <section class="cartao solicitacao">
+      <div class="cartao-cabeca">
+        @if (s.status === 'ABERTA') { <span class="selo selo-aviso">aberta</span> }
+        @if (s.status === 'ACEITA') { <span class="selo selo-ok">aceita</span> }
+        @if (s.status === 'RECUSADA') { <span class="selo selo-perigo">recusada</span> }
+        <strong>{{ s.usuario?.nome || s.usuario?.login }}</strong>
+        @if (s.usuario?.companhias?.length) {
+          <span class="suave pequeno">{{ s.usuario?.companhias?.join(', ') }}</span>
+        }
+        @if (s.status === 'ABERTA' && s.lidaEm) {
+          <span class="selo selo-preta" [title]="'Lida em ' + dataHoraBr(s.lidaEm)">lida</span>
+        }
+        <span class="crescer"></span>
+        <span class="minusculo fraco">{{ dataHoraBr(s.criadoEm) }}</span>
+      </div>
+      <div class="cartao-corpo">
+        <div class="linha referencia">
+          @if (s.dataServico) { <span class="selo selo-preta">{{ dataBr(s.dataServico) }}</span> }
+          @if (s.funcao) { <span class="selo selo-preta">{{ s.funcao.nome }}</span> }
+        </div>
+        <p class="texto-pedido">{{ s.descricao }}</p>
+
+        @if (s.resposta) {
+          <div class="aviso" [class.aviso-ok]="s.status === 'ACEITA'" [class.aviso-erro]="s.status === 'RECUSADA'">
+            <strong>Resposta do gerente:</strong> {{ s.resposta }}
+            <span class="minusculo bloco">{{ dataHoraBr(s.respondidoEm) }}</span>
+          </div>
+        }
+
+        <div class="linha acoes-pedido">
+          @if (auth.ehAdmin()) {
+            <button class="btn btn-p" (click)="abrirResposta(s)">
+              {{ s.status === 'ABERTA' ? 'Responder' : 'Rever resposta' }}
+            </button>
+          }
+          @if (auth.ehAdmin() && s.status === 'ABERTA') {
+            <button class="btn btn-p btn-sutil" (click)="alternarLida(s)">
+              {{ s.lidaEm ? 'Devolver para pendentes' : 'Marcar como lida' }}
+            </button>
+          }
+          <button class="btn btn-p btn-sutil" (click)="remover(s)">Remover</button>
+        </div>
+      </div>
+    </section>
+  } @empty {
+    <div class="cartao vazio">
+      @switch (caixa()) {
+        @case ('PENDENTES') { Nenhuma solicitação esperando ser vista. }
+        @case ('LIDAS') { Nada em andamento: o que foi lido já foi respondido. }
+        @default { Nenhuma solicitação respondida ainda. }
+      }
+    </div>
+  }
+}
+
+@if (nova(); as n) {
+  <div class="cortina" (click)="nova.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>Nova solicitação</h2>
+        <button class="btn btn-sutil" (click)="nova.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <div class="campos">
+          <div class="campo">
+            <label for="dt">Dia do serviço</label>
+            <input id="dt" type="date" [ngModel]="n.dataServico" (ngModelChange)="mudarNova('dataServico', $event)" />
+          </div>
+          <div class="campo">
+            <label for="fn">Função</label>
+            <seletor-busca
+              rotuloAcessivel="Escolher o serviço"
+              textoVazio="— não se aplica —"
+              [opcoes]="opcoesFuncoes()"
+              [valor]="n.funcaoId"
+              (valorChange)="mudarNova('funcaoId', $event)"
+            />
+          </div>
+        </div>
+        <div class="campo">
+          <label for="ds">O que precisa ser alterado</label>
+          <textarea id="ds" rows="5" placeholder="Ex.: o 3º Sgt escalado como Cmt da Guarda está de serviço na Cia nesse dia."
+                    [ngModel]="n.descricao" (ngModelChange)="mudarNova('descricao', $event)"></textarea>
+        </div>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="nova.set(null)">Cancelar</button>
+        <button class="btn btn-primario" (click)="enviar()">Enviar ao gerente</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (respondendo(); as r) {
+  <div class="cortina" (click)="respondendo.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>Responder solicitação</h2>
+        <button class="btn btn-sutil" (click)="respondendo.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <div class="campo">
+          <label for="st">Decisão</label>
+          <select id="st" [ngModel]="r.status" (ngModelChange)="mudarResposta('status', $event)">
+            <option value="ACEITA">Aceita — vou alterar</option>
+            <option value="RECUSADA">Recusada</option>
+            <option value="ABERTA">Deixar em aberto</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="rs">Resposta</label>
+          <textarea id="rs" rows="4" [ngModel]="r.resposta" (ngModelChange)="mudarResposta('resposta', $event)"></textarea>
+        </div>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="respondendo.set(null)">Cancelar</button>
+        <button class="btn btn-primario" (click)="responder()">Salvar resposta</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (respondendoTroca(); as r) {
+  <div class="cortina" (click)="respondendoTroca.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>{{ r.aceitar ? 'Aceitar o pedido' : 'Recusar o pedido' }}</h2>
+        <button class="btn btn-sutil" (click)="respondendoTroca.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        @if (r.aceitar && auth.ehAdmin()) {
+          <div class="aviso aviso-atencao">
+            Ao confirmar, a escala é alterada na hora.
+          </div>
+        }
+        <div class="campo">
+          <label for="rt">Observação (opcional)</label>
+          <textarea id="rt" rows="3" [ngModel]="r.resposta"
+                    (ngModelChange)="mudarRespostaTroca($event)"></textarea>
+        </div>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="respondendoTroca.set(null)">Cancelar</button>
+        <button class="btn" [class.btn-primario]="r.aceitar" [class.btn-perigo]="!r.aceitar"
+                (click)="responderTroca()">
+          {{ r.aceitar ? 'Confirmar' : 'Recusar' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (pedido(); as p) {
+  <div class="cortina" (click)="pedido.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-cabeca">
+        <h2>Pedir troca {{ p.tipo === 'SIMPLES' ? 'simples' : 'direta' }}</h2>
+        <button class="btn btn-sutil" (click)="pedido.set(null)">✕</button>
+      </div>
+      <div class="modal-corpo">
+        <p class="ajuda">
+          A lista não é filtrada: escolha qualquer serviço e qualquer militar. O que não fecha
+          aparece como aviso para quem confirma.
+        </p>
+
+        <div class="campo">
+          <label for="pda">{{ p.tipo === 'SIMPLES' ? 'Dia do serviço' : 'Dia do primeiro serviço' }}</label>
+          <input id="pda" type="date" [ngModel]="p.dataA"
+                 (ngModelChange)="mudarDataPedido('A', $event)" />
+        </div>
+
+        <h3 class="secao-titulo">
+          {{ p.tipo === 'SIMPLES' ? 'Qual serviço vai ser assumido' : 'Primeiro serviço' }}
+        </h3>
+        @if (carregandoDia()) { <p class="pequeno fraco">Carregando o dia…</p> }
+        <seletor-busca
+          rotuloAcessivel="Escolher o serviço"
+          textoVazio="— escolha o serviço —"
+          [opcoes]="opcoesServicoA()"
+          [valor]="p.escalacaoAId"
+          (valorChange)="mudarPedido('escalacaoAId', $event)"
+        />
+
+        @if (p.tipo === 'SIMPLES') {
+          <h3 class="secao-titulo">Quem assume</h3>
+          <seletor-busca
+            rotuloAcessivel="Escolher quem assume o serviço"
+            textoVazio="— escolha quem assume —"
+            [opcoes]="opcoesQuemAssume()"
+            [valor]="p.militarEntraId"
+            (valorChange)="mudarPedido('militarEntraId', $event)"
+          />
+          <p class="ajuda">
+            A folga do serviço continua contando para o titular, não para quem assume.
+          </p>
+        } @else {
+          <div class="campo">
+            <label for="pdb">Dia do segundo serviço</label>
+            <input id="pdb" type="date" [ngModel]="p.dataB"
+                   (ngModelChange)="mudarDataPedido('B', $event)" />
+          </div>
+          <h3 class="secao-titulo">Segundo serviço</h3>
+          <seletor-busca
+            rotuloAcessivel="Escolher o segundo serviço"
+            textoVazio="— escolha o serviço —"
+            [opcoes]="opcoesServicoB()"
+            [valor]="p.escalacaoBId"
+            (valorChange)="mudarPedido('escalacaoBId', $event)"
+          />
+          <p class="ajuda">
+            Os dois militares trocam de dia entre si; cada folga fica com o seu titular.
+          </p>
+        }
+
+        <div class="campo">
+          <label for="pj">Motivo do pedido</label>
+          <textarea id="pj" rows="3"
+                    placeholder="Ex.: ele está de serviço na Cia nesse dia e o outro aceitou cobrir."
+                    [ngModel]="p.justificativa"
+                    (ngModelChange)="mudarPedido('justificativa', $event)"></textarea>
+        </div>
+      </div>
+      <div class="modal-pe">
+        <button class="btn" (click)="pedido.set(null)">Cancelar</button>
+        <button class="btn btn-primario" [disabled]="salvando()" (click)="enviarPedido()">
+          {{ salvando() ? 'Enviando…' : 'Enviar pedido' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
